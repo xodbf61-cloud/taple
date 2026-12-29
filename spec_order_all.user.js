@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         전캐릭 통합 스펙업 순서
 // @namespace    maplescouter-allspec
-// @version      1.9.1
+// @version      1.9.2
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @description  7캐릭 스펙업 순서를 100억당 최종뎀 순으로 모아보기
@@ -425,7 +425,7 @@ const more=c=>{
   return `<div class="flex flex-col items-center">${HR}`+ln('이번 강화 '+(c.d==null?'환산 계산 불가':'헥환 '+sp('green',n(c.d))))+ln('여기까지 누적 헥환 '+sp('green',n(c.sum)))+ln('→ '+sp('yellow',Math.round(c.tot).toLocaleString()))+'<div class="text-xs" style="opacity:.6">장비+헥사 추정값</div></div>';
 };
 // 보스 목표: [사이트 이름, 난이도, 줄임말, 3인(40%) 여부]
-const BOSS=[['스우','Extreme','익스우',0],['흉성','Normal','노흉',0],['칼로스','Chaos','카칼',0],['벨로나','Normal','노벨',0],['림보','Normal','노림',1],['발드릭스','Normal','노발',1],['유피테르','Normal','노유피',1],['세렌','Extreme','익세',1],['검은 마법사','Extreme','익검마',1],['카링','Hard','하카링',1],['대적자','Hard','하드 대적자',1],['흉성','Hard','하흉',1],['림보','Hard','하림',1],['벨로나','Hard','하벨',1],['발드릭스','Hard','하발',1],['유피테르','Hard','하유피',1],['칼로스','Extreme','익칼',1],['대적자','Extreme','익대적자',1],['카링','Extreme','익카링',1],['림보','Extreme','익림',1],['발드릭스','Extreme','익발',1]];
+const BOSS=[['스우','Extreme','익스우',0],['흉성','Normal','노흉',0],['칼로스','Chaos','카칼',0],['벨로나','Normal','노벨',0],['림보','Normal','노림',1],['발드릭스','Normal','노발',1],['유피테르','Normal','노유피',1],['세렌','Extreme','익세',1],['검은 마법사','Extreme','익검마',1],['카링','Hard','하카링',0],['대적자','Hard','하드 대적자',1],['흉성','Hard','하흉',1],['림보','Hard','하림',1],['벨로나','Hard','하벨',1],['발드릭스','Hard','하발',1],['유피테르','Hard','하유피',1],['칼로스','Extreme','익칼',1],['대적자','Extreme','익대적자',1],['카링','Extreme','익카링',1],['림보','Extreme','익림',1],['발드릭스','Extreme','익발',1]];
 const GEMD={'윈브':1.202,'나워':1.204,'스커':1.223},LVN={40:'3인',60:'2인',110:'솔플'};
 const DPS=2.5e-5;
 const chainKey=(c,sw)=>{
@@ -734,7 +734,7 @@ function draw(){
   const have=CH.filter(c=>data[c[0]]&&data[c[0]].cells.length);
   const lows=have.map(c=>{const l=data[c[0]].low;return l===null?c[2]+' 확인 못 함':l.length?c[2]+' '+l.map(x=>x[1]+' '+x[2]+'%').join('·'):'';}).filter(Boolean);
   note.style.whiteSpace='pre-line';
-  note.textContent='노란 숫자는 작업마다 드는 평균 메소예요. '+(MOB?'누르면':'커서를 올리면')+' 그 지점까지의 누적이 보여요. 스타포스는 사이트 설정(샤타, 터졌을 때 노작값 포함) 그대로, 코어는 조각값만(기운 제외)이에요. 물음표(익셉·시드링·소울 등)는 사이트에 비용이 안 나와서 누적에서 빠져요.\n'+(mode==='boss'?'3인 40% · 2인 60% · 솔플 110%. 윈브·나워·스커는 보석 낀 배율이고, 지금 안 끼고 있으면 추정값이에요. 심볼의 포스 효과와 소울·시드링·익셉은 계산에서 빠져 있어요.\n'+(noCut.length?'보스 배율을 못 읽음: '+noCut.map(c=>c[2]).join(', ')+'\n':''):'')+(noMgd&&lows.length?'뺀 마가데: '+lows.join(', ')+'\n':'')+(have.length?'적용 중인 조각 가격(만) / 교환불가 가중치: '+have.map(c=>`${c[2]} ${data[c[0]].price}/${data[c[0]].weight}`).join(', '):'');
+  note.textContent='노란 숫자는 작업마다 드는 평균 메소예요. '+(MOB?'누르면':'커서를 올리면')+' 그 지점까지의 누적이 보여요. 스타포스는 사이트 설정(샤타, 터졌을 때 노작값 포함) 그대로, 코어는 조각값만(기운 제외)이에요. 물음표(익셉·시드링·소울 등)는 사이트에 비용이 안 나와서 누적에서 빠져요.\n'+(mode==='boss'?'3인 40% · 2인 60% · 솔플 110%(하카링은 3인 없이 2인부터). 윈브·나워·스커는 보석 낀 배율이고, 지금 안 끼고 있으면 추정값이에요. 심볼의 포스 효과와 소울·시드링·익셉은 계산에서 빠져 있어요.\n'+(noCut.length?'보스 배율을 못 읽음: '+noCut.map(c=>c[2]).join(', ')+'\n':''):'')+(noMgd&&lows.length?'뺀 마가데: '+lows.join(', ')+'\n':'')+(have.length?'적용 중인 조각 가격(만) / 교환불가 가중치: '+have.map(c=>`${c[2]} ${data[c[0]].price}/${data[c[0]].weight}`).join(', '):'');
 }
 let now=null;const waitQ=[];
 function hm(t){const d=new Date(t),n=new Date(),p=x=>String(x).padStart(2,'0');return (d.toDateString()===n.toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' ')+p(d.getHours())+':'+p(d.getMinutes());}
