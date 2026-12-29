@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         메팟 남은 보스 시간
 // @namespace    mepot-time
-// @version      1.0
+// @version      1.1
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/mepot_time.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/mepot_time.user.js
-// @description  메팟에 체크한 보스를 남은 보스 시간 페이지로 보낸다 (메팟 기록은 읽기만 함)
+// @description  메팟에 체크한 보스를 남은 보스 시간 페이지로 복사해 넘긴다 (메팟 기록은 읽기만 함)
 // @match        https://me-pot.com/*
 // @run-at       document-idle
 // @noframes
@@ -28,8 +28,9 @@ b.type='button';b.id='mp-time';b.textContent='남은 보스 시간';
 b.style.cssText='position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9999;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#a92a14;color:#fff;font:600 15px sans-serif;box-shadow:0 2px 8px #0006;cursor:pointer';
 b.onclick=()=>{
   let c;try{c=code()}catch(e){b.textContent='메팟 기록을 못 읽었어요';setTimeout(()=>{b.textContent='남은 보스 시간'},2500);return}
-  try{navigator.clipboard.writeText(c).catch(()=>{})}catch(e){}
-  window.open(PAGE+'#'+c,'_blank');
+  const t=document.createElement('textarea');t.value=c;t.readOnly=true;t.style.cssText='position:fixed;top:0;opacity:0';document.body.append(t);t.select();t.setSelectionRange(0,c.length);document.execCommand('copy');t.remove();
+  b.textContent='복사했어요. 열린 화면에 붙여넣기';setTimeout(()=>{b.textContent='남은 보스 시간'},4000);
+  window.open(PAGE,'_blank');
 };
 document.body.append(b);
 })();
