@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         보스 배율 모아보기
 // @namespace    maplescouter-boss
-// @version      2.8
+// @version      2.9
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/boss_auto.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/boss_auto.user.js
 // @description  7캐릭 보스 배율을 새 창에 모아보기 (가호 5, 윈브·나워·스커는 보석)
@@ -143,6 +143,51 @@ async function load(ch,fresh){
   }finally{fh.remove();}
 }
 
+// 익검만: 하이퍼스탯 3번 프리셋으로 바꾼 배율
+const king={};
+async function loadKing(ch){
+  const [name,,,gem]=ch;step='하이퍼스탯 3번으로 불러오기';
+  const f=document.createElement('iframe');
+  f.style.cssText='position:fixed;left:-3000px;top:0;width:1400px;height:1000px;border:0';
+  f.src='/ko/result?name='+encodeURIComponent(name)+'&preset=03000';
+  const fh=hold(f);
+  try{
+    let sig='',same=0;
+    for(let i=0;i<90;i++){
+      if(stop)throw new Error('취소');
+      await sleep(500);
+      try{
+        const q=store(),u=q.userApiData;
+        if(!JSON.stringify(u).includes(`"character_name":"${name}"`)||u.original_preset!=='03000')continue;
+        const c=q.calculatedData,k=(c.bossCuts||[]).find(b=>b.difficulty==='Extreme'&&b.boss.replace(/ /g,'')==='검은마법사');
+        if(!k)continue;
+        const s=c.boss380_hexaStat+'/'+k.clearRate;same=s===sig?same+1:0;sig=s;
+        if(same<2)continue;
+        const g=gem&&!(q.userEquipData||[]).some(e=>String(e&&e.iconUrl||'').includes('KEMHJOJD'))?gem:null;
+        king[name]={r:k.clearRate*(g?g[2]:1),hexa:c.boss380_hexaStat*(g?g[1]:1),gem:!!gem,at:new Date()};
+        return;
+      }catch(e){}
+    }
+    throw new Error('시간 초과. 사이트에 사람 확인 창이 떠 있는지 봐주세요');
+  }finally{fh.remove();}
+}
+const inKing=c=>(cur&&cur.king&&cur.c===c)||queue.some(q=>q.king&&q.c===c);
+const addKing=L=>{L.forEach(c=>{if(!inKing(c)){queue.push({c,king:true});total++;}});drawTop();run();};
+const drawKing=()=>{
+  const L=CH.filter(c=>king[c[0]]);if(!L.length)return;
+  const s=el('section'),h=el('div');h.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px';
+  h.innerHTML='<b style="font-size:15px;color:#ff8a3d">익검 배율</b><span style="color:#aaa">하이퍼스탯 3번 기준, 윈브·나워·스커는 보석 낀 값</span>';
+  h.append(btn('지우기','br-s',()=>{Object.keys(king).forEach(k=>delete king[k]);draw();}));s.append(h);
+  const t=el('table');t.style.cssText='border-collapse:collapse;font-size:13px';
+  [...L].sort((a,b)=>(king[b[0]].r||0)-(king[a[0]].r||0)).forEach(c=>{
+    const K=king[c[0]],tr=el('tr'),td=(x,y)=>{const e=el('td');e.style.cssText='padding:4px 14px 4px 0;border-bottom:1px solid #333;'+(y||'');e.textContent=x;tr.append(e);return e;};
+    td(c[2],'font-weight:700');
+    if(K.err)td('⚠ '+K.err,'color:#f87171');else td(fmtR(K.r),'font-weight:700;color:#93c5fd;text-align:right');
+    td(K.hexa?'헥사 '+n0(K.hexa):'','color:#aaa');td(K.at?K.at.toTimeString().slice(0,5):'','color:#777');
+    td('').append(btn('↻','br-s',()=>addKing([c]),'이 캐릭터 익검만 다시 조회'));t.append(tr);
+  });
+  s.append(t);body.append(s);
+};
 const box=el('div');box.id='myboss';
 box.style.cssText='position:fixed;inset:0;z-index:2147483647;overflow:auto;background:#1a1a1a;color:#fff;font-size:12px;font-family:Pretendard,"Malgun Gothic",sans-serif';
 const css=el('style');css.textContent='#myboss.br-raw section>div.flex{display:flex;flex-wrap:wrap;gap:4px}#myboss.br-raw .br-card{width:72px}#myboss.br-raw .br-card>div,#myboss.br-raw .br-card>div>div{display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}#myboss.br-raw .br-card button{background:transparent;border:0;padding:0;color:inherit}#myboss.br-raw .br-card img{width:56px;height:56px}#myboss.br-raw [data-br]{font-size:11px;font-weight:600;line-height:1.35;white-space:nowrap}#myboss.br-raw [data-br=lab]{padding:0 2px;border-radius:4px}#myboss .br-card:has(.mst-time) .br-time{display:none}#myboss button.br-b{padding:4px 10px;border-radius:999px;border:1px solid #ff6a00;color:#ff8a3d;font-size:12px;font-weight:700;cursor:pointer;background:transparent}#myboss button.br-b.on{background:#ff6a00;color:#fff}#myboss button.br-s{border:1px solid #555;border-radius:8px;padding:3px 8px;color:#ddd;font-size:12px;cursor:pointer;background:#262626}';
@@ -160,15 +205,15 @@ const drawProg=()=>{
   if(!cur){prog.textContent=msg;prog.style.color='#aaa';return;}
   const on=Date.now()-t0,slow=on>50000;
   prog.style.color=slow?'#f87171':'#aaa';
-  prog.textContent=`${'■'.repeat(done)}${'□'.repeat(Math.max(0,total-done))} ${done}/${total} · ${cur.c[2]}: ${step} (현재 ${clock(on)}) · 전체 ${clock(Date.now()-tAll)}`+(queue.length?` · 다음 예약: ${queue.map(q=>q.c[2]).join(' → ')}`:'')+(slow?' ⚠ 오래 걸려요. 사이트에 사람 확인 창이 떠 있는지 봐주세요':'');
+  prog.textContent=`${'■'.repeat(done)}${'□'.repeat(Math.max(0,total-done))} ${done}/${total} · ${cur.c[2]}${cur.king?' 익검':''}: ${step} (현재 ${clock(on)}) · 전체 ${clock(Date.now()-tAll)}`+(queue.length?` · 다음 예약: ${queue.map(q=>q.c[2]+(q.king?' 익검':'')).join(' → ')}`:'')+(slow?' ⚠ 오래 걸려요. 사이트에 사람 확인 창이 떠 있는지 봐주세요':'');
 };
 setInterval(()=>cur&&drawProg(),500);
 const btn=(t,cls,fn,title)=>{const b=el('button',cls);b.type='button';b.textContent=t;b.onclick=fn;if(title)b.title=title;return b;};
 const add=(c,fresh)=>{
-  const i=queue.findIndex(q=>q.c===c);
+  const i=queue.findIndex(q=>q.c===c&&!q.king);
   if(i>=0&&fresh)queue[i].fresh=true;
   else if(i>=0){queue.splice(i,1);total--;}
-  else if(i<0&&!(cur&&cur.c===c)){queue.push({c,fresh});total++;}
+  else if(i<0&&!(cur&&!cur.king&&cur.c===c)){queue.push({c,fresh});total++;}
   drawTop();run();
 };
 async function run(){
@@ -177,8 +222,8 @@ async function run(){
   tAll=Date.now();done=0;total=queue.length;stop=false;
   while(queue.length&&!stop){
     cur=queue.shift();t0=Date.now();step='';drawTop();
-    try{await load(cur.c,cur.fresh);delete data[cur.c[0]].err;}
-    catch(e){if(!stop){bad.push(cur.c[2]);data[cur.c[0]]={...(data[cur.c[0]]||{cards:[]}),err:e.message};}}
+    try{if(cur.king)await loadKing(cur.c);else{await load(cur.c,cur.fresh);delete data[cur.c[0]].err;}}
+    catch(e){if(!stop){bad.push(cur.c[2]);if(cur.king)king[cur.c[0]]={err:e.message};else data[cur.c[0]]={...(data[cur.c[0]]||{cards:[]}),err:e.message};}}
     done++;draw();
   }
   if(stop)queue=[];
@@ -189,9 +234,10 @@ async function run(){
 }
 function drawTop(){
   top.innerHTML='';
-  CH.forEach(c=>top.append(btn(c[2],'br-b'+((cur&&cur.c===c)||queue.some(q=>q.c===c)?' on':''),()=>add(c,!!data[c[0]]&&!queue.some(q=>q.c===c)?false:undefined),c[0])));
-  top.append(btn('모든 캐릭터','br-b',()=>{CH.forEach(c=>{if(!(cur&&cur.c===c)&&!queue.some(q=>q.c===c)){queue.push({c});total++;}});drawTop();run();}));
-  top.append(btn('↻ 모두 최신 정보로','br-b',()=>{CH.forEach(c=>{const q=queue.find(z=>z.c===c);if(q)q.fresh=true;else if(!(cur&&cur.c===c&&cur.fresh)){queue.push({c,fresh:true});total++;}});drawTop();run();},'스펙업한 뒤에 누르면 7캐릭 정보를 새로 받아와요'));
+  CH.forEach(c=>top.append(btn(c[2],'br-b'+((cur&&!cur.king&&cur.c===c)||queue.some(q=>q.c===c&&!q.king)?' on':''),()=>add(c,!!data[c[0]]&&!queue.some(q=>q.c===c&&!q.king)?false:undefined),c[0])));
+  top.append(btn('모든 캐릭터','br-b',()=>{CH.forEach(c=>{if(!(cur&&!cur.king&&cur.c===c)&&!queue.some(q=>q.c===c&&!q.king)){queue.push({c});total++;}});drawTop();run();}));
+  top.append(btn('↻ 모두 최신 정보로','br-b',()=>{CH.forEach(c=>{const q=queue.find(z=>z.c===c&&!z.king);if(q)q.fresh=true;else if(!(cur&&!cur.king&&cur.c===c&&cur.fresh)){queue.push({c,fresh:true});total++;}});drawTop();run();},'스펙업한 뒤에 누르면 7캐릭 정보를 새로 받아와요'));
+  top.append(btn('익검만 (하이퍼 3)','br-b'+((cur&&cur.king)||queue.some(q=>q.king)?' on':''),()=>addKing(CH),'하이퍼스탯을 3번으로 바꾼 익스트림 검은마법사 배율만 7캐릭 조회해요'));
   if(cur)top.append(btn('✖ 취소','br-s',()=>{stop=true;}));
   const l=el('label');l.style.cssText='display:flex;gap:4px;align-items:center;cursor:pointer;color:#ccc';const i=el('input');i.type='checkbox';i.checked=all;i.onchange=()=>{all=i.checked;draw();};l.append(i,'여유컷·불가능도 보기');
   top.append(l,btn('📊 시트용 복사','br-s',copy),btn('이미지 저장','br-s',save),btn('닫기','br-s',()=>{if(WIN)window.close();else if(MOB)phone(false);else{box.style.display='none';document.documentElement.style.overflow='';}}),prog);
@@ -199,7 +245,7 @@ function drawTop(){
 }
 const vis=D=>D.cards.filter(z=>all||SHOW.includes(z.label));
 function draw(){
-  tip.style.display='none';body.innerHTML='';cssOk();
+  tip.style.display='none';body.innerHTML='';cssOk();drawKing();
   CH.filter(c=>data[c[0]]).forEach(c=>{
     const D=data[c[0]],s=el('section'),h=el('div');
     h.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px';
