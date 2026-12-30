@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         전캐릭 통합 스펙업 순서
 // @namespace    maplescouter-allspec
-// @version      1.9.2
+// @version      1.9.3
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @description  7캐릭 스펙업 순서를 100억당 최종뎀 순으로 모아보기
@@ -612,7 +612,7 @@ box.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;justif
 const card=el('div','bg-surface-gray-surface-0 outline-outline-gray-med inline-flex flex-col justify-start gap-6 rounded-2xl px-4 pt-4 pb-6 outline-1 outline-offset-[-1px]');
 card.style.cssText='width:1000px;max-width:100%;position:relative';
 const head=el('div'),bar=el('div','flex flex-wrap items-center gap-x-4 gap-y-2'),bar2=el('div','flex flex-wrap items-center gap-x-4 gap-y-2'),bar3=el('div','flex flex-wrap items-center gap-x-4 gap-y-2'),bar4=el('div','flex flex-wrap items-center gap-x-4 gap-y-2'),grid=el('div','ml-2 flex flex-wrap items-center gap-2'),note=el('div','text-text-gray-med text-xs');
-head.style.cssText='display:flex;align-items:center;gap:10px';
+head.style.cssText='display:flex;align-items:center;gap:8px 10px'+(MOB?';flex-wrap:wrap':'');
 grid.style.rowGap='36px';
 card.append(head,bar,bar2,bar4,bar3,grid,note);box.append(card);document.body.append(box);if(MOB){phone(true);card.style.borderRadius='0';}
 if(WIN){box.style.background='#1a1a1a';box.style.padding='12px';document.documentElement.style.overflow='hidden';document.title='전캐릭 통합 스펙업 순서';}
@@ -669,9 +669,9 @@ function askAuc(){
 }
 function draw(){
   keepSet();aucLoad();
-  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='boss'?'-다음 보스 단계까지 비용이 적은 순':'-100억당 최종뎀 순')+'</span></span>';
+  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='boss'?'-다음 보스 단계까지 비용이 적은 순':'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.9.3</span></span></span>';
   const st=el('span','text-text-gray-med text-xs');st.textContent=status;head.append(st);
-  [['eff','효율 순'],['boss','보스 목표 순']].forEach(([k,t])=>{const b=el('button');b.type='button';b.textContent=t;b.style.cssText='padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #ff6a00;'+(mode===k?'background:#ff6a00;color:#fff':'color:#ff6a00');b.onclick=()=>{mode=k;box.scrollTop=0;draw();};head.append(b);});
+  [['eff','효율 순'],['boss','보스 목표 순']].forEach(([k,t])=>{const b=el('button');b.type='button';b.textContent=t;b.style.cssText='padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid #ff6a00;'+(mode===k?'background:#ff6a00;color:#fff':'color:#ff6a00');b.onclick=()=>{mode=k;box.scrollTop=0;draw();};head.append(b);});
   const got=c=>data[c[0]]&&!data[c[0]].err,full=CH.every(got);
   const all=btn(full?'전체 새로고침':'전체 불러오기',()=>run(CH,true));all.title='넥슨에서 최신 정보를 받아 다시 계산';all.style.marginLeft='auto';
   const x=btn('닫기',()=>{if(WIN)window.close();else if(MOB)phone(false);else box.style.display='none';});head.append(all,x);
