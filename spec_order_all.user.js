@@ -545,7 +545,7 @@ const bossPlan=(list,cap,easy)=>{
     const v0=b.x.vf(b.M),cells=l.sort((p,q)=>q.c.item[7]-p.c.item[7]||p.i-q.i).map(o=>{const p=b.x.vf(b.M);b.M*=1+o.g;b.L+=o.lg;const v=b.x.vf(b.M);return {...o.c,alt:null,d:v-p,sum:v-b.x.vf(1),tot:v};});
     tot+=cost;b.sum=(b.sum||0)+cost;
     const hit=[];b.rates.forEach(q=>{const up=q.lv.filter(t=>q.r*Math.exp(L0)<t-1e-6&&q.r*Math.exp(b.L)>=t-1e-6);if(up.length)hit.push({n:q.n,t:up[up.length-1],a:q.r*Math.exp(L0),b:q.r*Math.exp(b.L)});});
-    const sw=easy?lineDiff(lineUp(b.D,L0),lineUp(b.D,b.L)):null;
+    const lu=easy?lineUp(b.D,b.L):null,sw=easy?lineDiff(lineUp(b.D,L0),lu):null;if(sw)sw.lu=lu;
     if(sw){hit.length=0;[...sw.inn,...sw.up.map(u=>u[1])].forEach(c=>hit.push({n:c.o.n,t:c.t,a:c.o.r*Math.exp(L0),b:c.o.r*Math.exp(b.L)}));}
     out.push({ch:b.ch,hit,sw,cells,cost,tot,own:b.sum,dv:b.x.vf(b.M)-b.x.vf(1),v:b.x.vf(b.M)});
     b.chains=b.chains.map(c=>c.filter(o=>!used.has(o))).filter(c=>c.length);next(b);
@@ -833,7 +833,10 @@ function draw(){
     const swap=g=>{const q=g.sw,t=[];
       if(q.inn.length)t.push(`<b style="font-size:12px">${q.inn.map(upName).join(', ')}</b> 들어오고 ${q.out.length?q.out.map(c=>c.o.n).join(', ')+' 빠짐':'빠지는 보스 없음'}`);
       q.up.forEach(([a,b])=>t.push(`${a?upName(a)+' → ':''}<b style="font-size:12px">${upName(b)}</b>`));
-      const k=g.cost/q.d;return `<div style="font-size:12px;margin-top:2px">${t.join(' · ')}</div><div style="font-size:12px;color:#7ddf8a">주 +${eok(q.d)} · ${k<1?'1주 안에':'약 '+Math.round(k).toLocaleString()+'주면'} 회수</div>`;};
+      const k=g.cost/q.d;return `<div style="font-size:12px;margin-top:2px">${t.join(' · ')}</div><div style="font-size:12px;color:#7ddf8a">주 +${eok(q.d)} · ${k<1?'1주 안에':'약 '+Math.round(k).toLocaleString()+'주면'} 회수</div>`+after(q);};
+    // 누르면 펼쳐지는, 이 단계를 마친 뒤의 12마리 (바뀐 보스는 초록)
+    const after=q=>{const nw=new Set([...q.inn,...q.up.map(u=>u[1])].map(c=>c.o.n)),nm=c=>nw.has(c.o.n)?`<b style="font-size:11px;color:#7ddf8a">${upName(c)}</b>`:upName(c);
+      return `<details style="font-size:11px;line-height:1.5;margin-top:2px"><summary style="cursor:pointer;opacity:.75;font-size:11px">바뀐 뒤 잡는 보스 ${q.lu.l.length}마리 · 주 ${eok(q.lu.v)}</summary><div style="font-size:11px;opacity:.9;padding:2px 0 2px 12px">${q.lu.l.map(nm).join(', ')}${q.lu.m?' · 월 '+nm({o:q.lu.m,t:110}):''}</div></details>`;};
     P.goals.forEach((g,i)=>{
       const h=el('div');h.style.cssText='flex:0 0 100%;padding:10px 12px;border-radius:10px;background:rgba(255,106,0,.12);font-size:13px;line-height:1.55;margin-top:'+(i?'10px':'0');
       h.innerHTML=`<div style="font-weight:700"><span style="color:#ff8a3d">${i+1}. ${g.ch[2]}</span> ${g.hit.map(q=>`${q.n} ${LVN[q.t]||'솔플'}`).join(', ')}</div><div style="font-size:12px;opacity:.85">${g.hit.map(q=>`${q.n} ${q.a.toFixed(1)}% → ${q.b.toFixed(1)}%`).join(' · ')}</div>${easy?swap(g):''}<div style="font-size:13px">${g.ch[2]} 누적 <b style="font-size:15px;color:#f5b800">${won(g.own)}</b> · 헥환 +${Math.round(g.dv).toLocaleString()} (${Math.round(g.v).toLocaleString()})</div><div style="font-size:11px;opacity:.7">이번 단계만 ${won(g.cost)} · 기운 ${g.cells.reduce((a,c)=>a+needOf(c,3),0).toLocaleString()}개 · 조각 ${g.cells.reduce((a,c)=>a+needOf(c,4),0).toLocaleString()}개 · 전 캐릭 합계 ${won(g.tot)}</div>`;
