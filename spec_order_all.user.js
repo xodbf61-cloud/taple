@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         전캐릭 통합 스펙업 순서
 // @namespace    maplescouter-allspec
-// @version      1.13.1
+// @version      1.13.2
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @description  7캐릭 스펙업 순서를 100억당 최종뎀 순으로 모아보기
@@ -771,7 +771,7 @@ function askAuc(){
 }
 function draw(){
   keepSet();aucLoad();
-  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 다음 보스까지 비용이 적은 순':mode==='boss'?'-다음 보스 단계까지 비용이 적은 순':'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.13.1</span></span></span>';
+  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 다음 보스까지 비용이 적은 순':mode==='boss'?'-다음 보스 단계까지 비용이 적은 순':'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.13.2</span></span></span>';
   const st=el('span','text-text-gray-med text-xs');st.textContent=status;head.append(st);
   [['eff','효율 순'],['boss','보스 목표 순'],['easy','파티 간소화']].forEach(([k,t])=>{const b=el('button');b.type='button';b.textContent=t;b.style.cssText='padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid #ff6a00;'+(mode===k?'background:#ff6a00;color:#fff':'color:#ff6a00');b.onclick=()=>{mode=k;box.scrollTop=0;draw();};head.append(b);});
   const got=c=>data[c[0]]&&!data[c[0]].err,full=CH.every(got);
@@ -835,13 +835,14 @@ function draw(){
     const swap=g=>{const q=g.sw,t=[];
       if(q.inn.length)t.push(`<b style="font-size:12px">${q.inn.map(upName).join(', ')}</b> 들어오고 ${q.out.length?q.out.map(c=>c.o.n).join(', ')+' 빠짐':'빠지는 보스 없음'}`);
       q.up.forEach(([a,b])=>t.push(`${a?upName(a)+' → ':''}<b style="font-size:12px">${upName(b)}</b>`));
-      const k=g.cost/q.d;return `<div style="font-size:12px;margin-top:2px">${t.join(' · ')}</div><div style="font-size:12px;color:#7ddf8a">주 +${eok(q.d)} · ${k<1?'1주 안에':'약 '+Math.round(k).toLocaleString()+'주면'} 회수</div>`+after(q);};
+      return `<div style="font-size:12px;margin-top:2px">${t.join(' · ')}</div>`+pay(g)+after(q);};
+    const pay=g=>{const d=g.sw.d,k=g.cost/d;return d<.05?'<div style="font-size:12px;opacity:.7">주간 수익은 그대로</div>':`<div style="font-size:12px;color:#7ddf8a">주 +${eok(d)} · ${k<1?'1주 안에':'약 '+Math.round(k).toLocaleString()+'주면'} 회수</div>`;};
     // 누르면 펼쳐지는, 이 단계를 마친 뒤의 12마리 (바뀐 보스는 초록)
     const after=q=>{const nw=new Set([...q.inn,...q.up.map(u=>u[1])].map(c=>c.o.n)),nm=c=>nw.has(c.o.n)?`<b style="font-size:11px;color:#7ddf8a">${upName(c)}</b>`:upName(c);
       return `<details style="font-size:11px;line-height:1.5;margin-top:2px"><summary style="cursor:pointer;opacity:.75;font-size:11px">${nw.size?'바뀐 뒤 잡는 보스':'잡는 보스(구성 그대로)'} ${q.lu.l.length}마리 · 주 ${eok(q.lu.v)}</summary><div style="font-size:11px;opacity:.9;padding:2px 0 2px 12px">${q.lu.l.map(nm).join(', ')}${q.lu.m?' · 월 '+nm({o:q.lu.m,t:q.lu.m.t}):''}${!easy&&q.out.length?`<div style="font-size:11px;opacity:.75">빠짐: ${q.out.map(c=>c.o.n).join(', ')}</div>`:''}</div></details>`;};
     P.goals.forEach((g,i)=>{
       const h=el('div');h.style.cssText='flex:0 0 100%;padding:10px 12px;border-radius:10px;background:rgba(255,106,0,.12);font-size:13px;line-height:1.55;margin-top:'+(i?'10px':'0');
-      h.innerHTML=`<div style="font-weight:700"><span style="color:#ff8a3d">${i+1}. ${g.ch[2]}</span> ${g.hit.map(q=>`${q.n} ${LVN[q.t]||'솔플'}`).join(', ')}</div><div style="font-size:12px;opacity:.85">${g.hit.map(q=>`${q.n} ${q.a.toFixed(1)}% → ${q.b.toFixed(1)}%`).join(' · ')}</div>${easy?swap(g):after(g.sw)}<div style="font-size:13px">${g.ch[2]} 누적 <b style="font-size:15px;color:#f5b800">${won(g.own)}</b> · 헥환 +${Math.round(g.dv).toLocaleString()} (${Math.round(g.v).toLocaleString()})</div><div style="font-size:11px;opacity:.7">이번 단계만 ${won(g.cost)} · 기운 ${g.cells.reduce((a,c)=>a+needOf(c,3),0).toLocaleString()}개 · 조각 ${g.cells.reduce((a,c)=>a+needOf(c,4),0).toLocaleString()}개 · 전 캐릭 합계 ${won(g.tot)}</div>`;
+      h.innerHTML=`<div style="font-weight:700"><span style="color:#ff8a3d">${i+1}. ${g.ch[2]}</span> ${g.hit.map(q=>`${q.n} ${LVN[q.t]||'솔플'}`).join(', ')}</div><div style="font-size:12px;opacity:.85">${g.hit.map(q=>`${q.n} ${q.a.toFixed(1)}% → ${q.b.toFixed(1)}%`).join(' · ')}</div>${easy?swap(g):pay(g)+after(g.sw)}<div style="font-size:13px">${g.ch[2]} 누적 <b style="font-size:15px;color:#f5b800">${won(g.own)}</b> · 헥환 +${Math.round(g.dv).toLocaleString()} (${Math.round(g.v).toLocaleString()})</div><div style="font-size:11px;opacity:.7">이번 단계만 ${won(g.cost)} · 기운 ${g.cells.reduce((a,c)=>a+needOf(c,3),0).toLocaleString()}개 · 조각 ${g.cells.reduce((a,c)=>a+needOf(c,4),0).toLocaleString()}개 · 전 캐릭 합계 ${won(g.tot)}</div>`;
       fr.append(h);g.cells.forEach(put);
     });
     if(!P.goals.length)fr.append(el('div','text-xs','추천 항목만으로 갈 수 있는 다음 단계가 없어요.'));
@@ -851,7 +852,7 @@ function draw(){
   const have=CH.filter(c=>data[c[0]]&&data[c[0]].cells.length);
   const lows=have.map(c=>{const l=data[c[0]].low;return l===null?c[2]+' 확인 못 함':l.length?c[2]+' '+l.map(x=>x[1]+' '+x[2]+'%').join('·'):'';}).filter(Boolean);
   note.style.whiteSpace='pre-line';
-  note.textContent='노란 숫자는 작업마다 드는 평균 메소예요. '+(MOB?'누르면':'커서를 올리면')+' 그 지점까지의 누적이 보여요. 스타포스는 사이트 설정(샤타, 터졌을 때 노작값 포함) 그대로, 코어는 조각값만(기운 제외)이에요. 물음표(익셉·시드링·소울 등)는 사이트에 비용이 안 나와서 누적에서 빠져요.\n'+(mode==='easy'?'솔플은 110%(노말 카링만 115%), 파티는 광휘가 나오는 보스(하드 이상 대적자·흉성·림보·벨로나·발드릭스·유피테르)와 12마리에 새로 들어오면서 낮은 보스를 밀어내는 보스(익스우·노흉·노림·노발·노유피)만 봐요. 3인 40%, 2인 60%이고 익스우와 노흉은 2인부터예요. 주간 수익은 결정석에 메소캐라 물욕템 기댓값(드롭 310%, 2027-01-01)을 더한 어림값이고, 검은마법사는 월 수익을 주로 나눴어요. 자리가 모자라면 윌을 데미안보다 먼저 빼요.\n':'')+(mode!=='eff'?'3인 40% · 2인 60% · 솔플 110%(하카링은 3인 없이 2인부터). 익검은 하이퍼스탯 3번 배율이에요. 윈브·나워·스커는 보석 낀 배율이고, 지금 안 끼고 있으면 추정값이에요. 심볼의 포스 효과와 소울·시드링·익셉은 계산에서 빠져 있어요.\n'+(noKing.length?'익검 하이퍼 3번을 못 읽어 지금 하이퍼스탯으로 계산: '+noKing.map(c=>c[2]).join(', ')+'\n':'')+(noCut.length?'보스 배율을 못 읽음: '+noCut.map(c=>c[2]).join(', ')+'\n':''):'')+(noMgd&&lows.length?'뺀 마가데: '+lows.join(', ')+'\n':'')+(have.some(c=>data[c[0]].x)?'조각은 야누스를 빼고 캐릭터마다 누적 '+FRAG_MAX.toLocaleString()+'개까지만 써요(지금 → 다 했을 때): '+have.filter(c=>data[c[0]].x).map(c=>{const x=data[c[0]].x;return c[2]+' '+(x.frag==null?'못 읽음(제한 없음)':x.frag.toLocaleString()+(x.fragTo==null?'':' → '+x.fragTo.toLocaleString()));}).join(', ')+'\n':'')+(have.length?'적용 중인 조각 가격(만) / 교환불가 가중치: '+have.map(c=>`${c[2]} ${data[c[0]].price}/${data[c[0]].weight}`).join(', '):'');
+  note.textContent='노란 숫자는 작업마다 드는 평균 메소예요. '+(MOB?'누르면':'커서를 올리면')+' 그 지점까지의 누적이 보여요. 스타포스는 사이트 설정(샤타, 터졌을 때 노작값 포함) 그대로, 코어는 조각값만(기운 제외)이에요. 물음표(익셉·시드링·소울 등)는 사이트에 비용이 안 나와서 누적에서 빠져요.\n'+(mode==='easy'?'솔플은 110%(노말 카링만 115%), 파티는 광휘가 나오는 보스(하드 이상 대적자·흉성·림보·벨로나·발드릭스·유피테르)와 12마리에 새로 들어오면서 낮은 보스를 밀어내는 보스(익스우·노흉·노림·노발·노유피)만 봐요. 3인 40%, 2인 60%이고 익스우와 노흉은 2인부터예요. 주간 수익은 결정석에 메소캐라 물욕템 기댓값(드롭 310%, 2027-01-01)을 더한 어림값이고, 검은마법사는 월 수익을 주로 나눴어요. 자리가 모자라면 윌을 데미안보다 먼저 빼요.\n':'')+(mode==='boss'?'주간 수익은 결정석에 메소캐라 물욕템 기댓값(드롭 310%, 2027-01-01)을 더한 어림값이고, 회수는 이번 단계 비용을 늘어난 수익으로 나눈 거예요. 검은마법사는 월 수익을 주로 나눴어요.\n':'')+(mode!=='eff'?'3인 40% · 2인 60% · 솔플 110%(하카링은 3인 없이 2인부터). 익검은 하이퍼스탯 3번 배율이에요. 윈브·나워·스커는 보석 낀 배율이고, 지금 안 끼고 있으면 추정값이에요. 심볼의 포스 효과와 소울·시드링·익셉은 계산에서 빠져 있어요.\n'+(noKing.length?'익검 하이퍼 3번을 못 읽어 지금 하이퍼스탯으로 계산: '+noKing.map(c=>c[2]).join(', ')+'\n':'')+(noCut.length?'보스 배율을 못 읽음: '+noCut.map(c=>c[2]).join(', ')+'\n':''):'')+(noMgd&&lows.length?'뺀 마가데: '+lows.join(', ')+'\n':'')+(have.some(c=>data[c[0]].x)?'조각은 야누스를 빼고 캐릭터마다 누적 '+FRAG_MAX.toLocaleString()+'개까지만 써요(지금 → 다 했을 때): '+have.filter(c=>data[c[0]].x).map(c=>{const x=data[c[0]].x;return c[2]+' '+(x.frag==null?'못 읽음(제한 없음)':x.frag.toLocaleString()+(x.fragTo==null?'':' → '+x.fragTo.toLocaleString()));}).join(', ')+'\n':'')+(have.length?'적용 중인 조각 가격(만) / 교환불가 가중치: '+have.map(c=>`${c[2]} ${data[c[0]].price}/${data[c[0]].weight}`).join(', '):'');
 }
 let now=null;const waitQ=[];
 function hm(t){const d=new Date(t),n=new Date(),p=x=>String(x).padStart(2,'0');return (d.toDateString()===n.toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' ')+p(d.getHours())+':'+p(d.getMinutes());}
