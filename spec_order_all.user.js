@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         전캐릭 통합 스펙업 순서
 // @namespace    maplescouter-allspec
-// @version      1.12.0
+// @version      1.12.1
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @description  7캐릭 스펙업 순서를 100억당 최종뎀 순으로 모아보기
@@ -438,14 +438,14 @@ const more=c=>{
 // 보스 목표: [사이트 이름, 난이도, 줄임말, 3인(40%) 여부]
 const BOSS=[['스우','Extreme','익스우',0],['흉성','Normal','노흉',0],['칼로스','Chaos','카칼',0],['벨로나','Normal','노벨',0],['림보','Normal','노림',1],['발드릭스','Normal','노발',1],['유피테르','Normal','노유피',1],['세렌','Extreme','익세',1],['검은 마법사','Extreme','익검마',1],['카링','Hard','하카링',0],['대적자','Hard','하드 대적자',1],['흉성','Hard','하흉',1],['림보','Hard','하림',1],['벨로나','Hard','하벨',1],['발드릭스','Hard','하발',1],['유피테르','Hard','하유피',1],['칼로스','Extreme','익칼',1],['대적자','Extreme','익대적자',1],['카링','Extreme','익카링',1],['림보','Extreme','익림',1],['발드릭스','Extreme','익발',1]];
 // 파티 간소화: 솔플(110%), 광휘가 나오는 보스 파티, 새 던전이 12마리에 들어오는 파티만 남긴다
-// [난이도, 줄임말, 결정석(억, 2026-10-22), 물욕템 솔플/2인/3인(억, 메소캐라 2027-01-01 드롭 310%), 종류] g=광휘, n=새 던전, 없으면 솔플만
+// [난이도, 줄임말, 결정석(억, 2026-10-22), 물욕템 솔플/2인/3인(억, 메소캐라 2027-01-01 드롭 310%), 종류, 솔플 기준%(없으면 110)] g=광휘, n=새 던전, 종류가 없으면 솔플만
 const DUN={
 '스우':[['Hard','하스우',.489,[.10]],['Extreme','익스우',5.45,[2.70,1.35],'n']],'데미안':[['Hard','하데미안',.464,[.17]]],'루시드':[['Hard','하루시드',.597,[.18]]],'윌':[['Hard','하윌',.732,[.26]]],
 '가디언 엔젤 슬라임':[['Chaos','카엔슬',.713,[.11]]],'더스크':[['Chaos','카더스크',.663,[.27]]],'듄켈':[['Hard','하듄켈',.896,[.16]]],'진 힐라':[['Hard','하진힐라',1,[.30]]],
 '세렌':[['Normal','노세렌',1.67,[.1]],['Hard','하세렌',3.02,[.95]],['Extreme','익세',18.4,[2.6]]],
 '칼로스':[['Easy','이칼',2.38,[.16]],['Normal','노칼',4.79,[.26]],['Chaos','카칼',12.3,[1]],['Extreme','익칼',41.04,[2.9]]],
 '대적자':[['Easy','이대적',2.61,[.16]],['Normal','노대적',5.32,[.54]],['Hard','하대적',13.9,[2.9,1.64,1.25],'g'],['Extreme','익대적',47.12,[8,4.2,2.9],'g']],
-'카링':[['Easy','이카링',3.2,[.17]],['Normal','노카링',5.93,[.83]],['Hard','하카링',15.6,[1.35]],['Extreme','익카링',48.45,[7]]],
+'카링':[['Easy','이카링',3.2,[.17]],['Normal','노카링',5.93,[.83],'',115],['Hard','하카링',15.6,[1.35]],['Extreme','익카링',48.45,[7]]],
 '흉성':[['Normal','노흉',5.76,[.84,.42],'n'],['Hard','하흉',26.78,[3.25,1.63,1.08],'g']],
 '벨로나':[['Easy','이벨',3.96,[.16]],['Normal','노벨',8.24,[1.37]],['Hard','하벨',29.5,[4.1,2.55,2.05],'g']],
 '림보':[['Normal','노림',9.95,[1.4,.95,.82],'n'],['Hard','하림',23.85,[4.1,2.6,2.12],'g'],['Extreme','익림',75,[8,4.5,3.5],'g']],
@@ -457,14 +457,14 @@ let simp={g:1,n:1,s:1};
 const nsp=t=>String(t).replace(/\s/g,'');
 const dunOf=(x,gm)=>{
   const cut=(b,d)=>(x.cuts||[]).find(z=>nsp(z.boss)===nsp(b)&&z.difficulty===d),rate=q=>q&&q.analytics!=='입장 불가능'&&q.clearRate>0?q.clearRate*gm*100:0;
-  const out=Object.entries(DUN).map(([b,l])=>l.map(([d,n,p,it,k])=>{const q=cut(b,d);return {b,n,p,it,k,r:q?rate(q):p<1.1?1e6:0,lim:q?q.isPartyLimit:1};}));
+  const out=Object.entries(DUN).map(([b,l])=>l.map(([d,n,p,it,k,solo])=>{const q=cut(b,d);return {b,n,p,it,k,solo:solo||110,r:q?rate(q):p<1.1?1e6:0,lim:q?q.isPartyLimit:1};}));
   return {w:out,m:DUN_M.map(([d,n,p])=>({b:'검은 마법사',n,p,r:rate(d==='Extreme'&&x.king||cut('검은 마법사',d))}))};
 };
 // 지금 상승량(로그 L)에서 가장 돈이 되는 12마리. 켜 둔 종류의 파티만 쓴다
 const lineUp=(D,L)=>{
   const M=Math.exp(L)*(1+1e-9),can=(o,t)=>o.r*M>=t,w=[];
   D.w.forEach(l=>{let b=null;l.forEach(o=>{
-    const ns=[];if(can(o,110))ns.push([1,110]);
+    const ns=[];if(can(o,o.solo))ns.push([1,o.solo]);
     if(o.k&&simp[o.k]){if(can(o,60)&&o.lim>=2)ns.push([2,60]);if(o.it.length>2&&can(o,40)&&o.lim>=3)ns.push([3,40]);}
     ns.forEach(([n,t])=>{const v=o.p/n+(o.it[n-1]||0);if(!b||v>b.v)b={o,t,v,n};});
   });if(b)w.push(b);});
@@ -474,7 +474,7 @@ const lineUp=(D,L)=>{
   const m=D.m.filter(o=>can(o,110)).pop(),all=w.slice(0,12);
   return {l:all,m,v:all.reduce((a,c)=>a+c.v,0)+(m?m.p/4.345:0)};
 };
-const upName=c=>c.o.n+' '+LVN[c.t];
+const upName=c=>c.o.n+' '+(LVN[c.t]||'솔플');
 const lineDiff=(a,b)=>{
   const A=new Map(a.l.map(c=>[c.o.b,c])),B=new Map(b.l.map(c=>[c.o.b,c]));
   const inn=b.l.filter(c=>!A.has(c.o.b)),out=a.l.filter(c=>!B.has(c.o.b)),up=b.l.filter(c=>A.has(c.o.b)&&upName(A.get(c.o.b))!==upName(c)).map(c=>[A.get(c.o.b),c]);
@@ -530,8 +530,8 @@ const bossPlan=(list,cap,easy)=>{
     if(easy){
       // 12마리 수익이 실제로 늘어나는 첫 단계를 찾는다. 솔플만 보기를 꺼 두면 솔플로 바뀌는 단계는 건너뛴다
       need=Infinity;const now=lineUp(s.D,s.L),fs=[];
-      [...s.D.w.flat(),...s.D.m].forEach(o=>{if(o.r>0&&o.r<1e6)(o.k&&simp[o.k]?[40,60,110]:[110]).forEach(t=>{const f=Math.log(t/o.r)-s.L;if(f>1e-9)fs.push(f);});});
-      for(const f of fs.sort((a,b)=>a-b)){const q=lineDiff(now,lineUp(s.D,s.L+f+1e-7)),got=[...q.inn,...q.up.map(u=>u[1])];if(q.d>.05&&got.some(c=>simp.s||c.t!==110)){need=f+1e-7;break;}}
+      [...s.D.w.flat(),...s.D.m].forEach(o=>{if(o.r>0&&o.r<1e6)(o.k&&simp[o.k]?[40,60,o.solo]:[o.solo||110]).forEach(t=>{const f=Math.log(t/o.r)-s.L;if(f>1e-9)fs.push(f);});});
+      for(const f of fs.sort((a,b)=>a-b)){const q=lineDiff(now,lineUp(s.D,s.L+f+1e-7)),got=[...q.inn,...q.up.map(u=>u[1])];if(q.d>.05&&got.some(c=>simp.s||c.t<110)){need=f+1e-7;break;}}
     }
     s.nx=null;if(need===Infinity)return;
     const all=s.chains.reduce((a,c)=>a+c.reduce((p,q)=>p+q.lg,0),0);if(need>all)return;
@@ -757,7 +757,7 @@ function askAuc(){
 }
 function draw(){
   keepSet();aucLoad();
-  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 다음 보스까지 비용이 적은 순':mode==='boss'?'-다음 보스 단계까지 비용이 적은 순':'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.12.0</span></span></span>';
+  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 다음 보스까지 비용이 적은 순':mode==='boss'?'-다음 보스 단계까지 비용이 적은 순':'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.12.1</span></span></span>';
   const st=el('span','text-text-gray-med text-xs');st.textContent=status;head.append(st);
   [['eff','효율 순'],['boss','보스 목표 순'],['easy','파티 간소화']].forEach(([k,t])=>{const b=el('button');b.type='button';b.textContent=t;b.style.cssText='padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid #ff6a00;'+(mode===k?'background:#ff6a00;color:#fff':'color:#ff6a00');b.onclick=()=>{mode=k;box.scrollTop=0;draw();};head.append(b);});
   const got=c=>data[c[0]]&&!data[c[0]].err,full=CH.every(got);
@@ -824,7 +824,7 @@ function draw(){
       const k=g.cost/q.d;return `<div style="font-size:12px;margin-top:2px">${t.join(' · ')}</div><div style="font-size:12px;color:#7ddf8a">주 +${eok(q.d)} · ${k<1?'1주 안에':'약 '+Math.round(k).toLocaleString()+'주면'} 회수</div>`;};
     P.goals.forEach((g,i)=>{
       const h=el('div');h.style.cssText='flex:0 0 100%;padding:10px 12px;border-radius:10px;background:rgba(255,106,0,.12);font-size:13px;line-height:1.55;margin-top:'+(i?'10px':'0');
-      h.innerHTML=`<div style="font-weight:700"><span style="color:#ff8a3d">${i+1}. ${g.ch[2]}</span> ${g.hit.map(q=>`${q.n} ${LVN[q.t]}`).join(', ')}</div><div style="font-size:12px;opacity:.85">${g.hit.map(q=>`${q.n} ${q.a.toFixed(1)}% → ${q.b.toFixed(1)}%`).join(' · ')}</div>${easy?swap(g):''}<div style="font-size:13px">${g.ch[2]} 누적 <b style="font-size:15px;color:#f5b800">${won(g.own)}</b> · 헥환 +${Math.round(g.dv).toLocaleString()} (${Math.round(g.v).toLocaleString()})</div><div style="font-size:11px;opacity:.7">이번 단계만 ${won(g.cost)} · 기운 ${g.cells.reduce((a,c)=>a+needOf(c,3),0).toLocaleString()}개 · 조각 ${g.cells.reduce((a,c)=>a+needOf(c,4),0).toLocaleString()}개 · 전 캐릭 합계 ${won(g.tot)}</div>`;
+      h.innerHTML=`<div style="font-weight:700"><span style="color:#ff8a3d">${i+1}. ${g.ch[2]}</span> ${g.hit.map(q=>`${q.n} ${LVN[q.t]||'솔플'}`).join(', ')}</div><div style="font-size:12px;opacity:.85">${g.hit.map(q=>`${q.n} ${q.a.toFixed(1)}% → ${q.b.toFixed(1)}%`).join(' · ')}</div>${easy?swap(g):''}<div style="font-size:13px">${g.ch[2]} 누적 <b style="font-size:15px;color:#f5b800">${won(g.own)}</b> · 헥환 +${Math.round(g.dv).toLocaleString()} (${Math.round(g.v).toLocaleString()})</div><div style="font-size:11px;opacity:.7">이번 단계만 ${won(g.cost)} · 기운 ${g.cells.reduce((a,c)=>a+needOf(c,3),0).toLocaleString()}개 · 조각 ${g.cells.reduce((a,c)=>a+needOf(c,4),0).toLocaleString()}개 · 전 캐릭 합계 ${won(g.tot)}</div>`;
       fr.append(h);g.cells.forEach(put);
     });
     if(!P.goals.length)fr.append(el('div','text-xs','추천 항목만으로 갈 수 있는 다음 단계가 없어요.'));
@@ -834,7 +834,7 @@ function draw(){
   const have=CH.filter(c=>data[c[0]]&&data[c[0]].cells.length);
   const lows=have.map(c=>{const l=data[c[0]].low;return l===null?c[2]+' 확인 못 함':l.length?c[2]+' '+l.map(x=>x[1]+' '+x[2]+'%').join('·'):'';}).filter(Boolean);
   note.style.whiteSpace='pre-line';
-  note.textContent='노란 숫자는 작업마다 드는 평균 메소예요. '+(MOB?'누르면':'커서를 올리면')+' 그 지점까지의 누적이 보여요. 스타포스는 사이트 설정(샤타, 터졌을 때 노작값 포함) 그대로, 코어는 조각값만(기운 제외)이에요. 물음표(익셉·시드링·소울 등)는 사이트에 비용이 안 나와서 누적에서 빠져요.\n'+(mode==='easy'?'솔플은 110%, 파티는 광휘가 나오는 보스(하드 이상 대적자·흉성·림보·벨로나·발드릭스·유피테르)와 12마리에 새로 들어오면서 낮은 보스를 밀어내는 보스(익스우·노흉·노림·노발·노유피)만 봐요. 3인 40%, 2인 60%이고 익스우와 노흉은 2인부터예요. 주간 수익은 결정석에 메소캐라 물욕템 기댓값(드롭 310%, 2027-01-01)을 더한 어림값이고, 검은마법사는 월 수익을 주로 나눴어요. 자리가 모자라면 윌을 데미안보다 먼저 빼요.\n':'')+(mode!=='eff'?'3인 40% · 2인 60% · 솔플 110%(하카링은 3인 없이 2인부터). 익검은 하이퍼스탯 3번 배율이에요. 윈브·나워·스커는 보석 낀 배율이고, 지금 안 끼고 있으면 추정값이에요. 심볼의 포스 효과와 소울·시드링·익셉은 계산에서 빠져 있어요.\n'+(noKing.length?'익검 하이퍼 3번을 못 읽어 지금 하이퍼스탯으로 계산: '+noKing.map(c=>c[2]).join(', ')+'\n':'')+(noCut.length?'보스 배율을 못 읽음: '+noCut.map(c=>c[2]).join(', ')+'\n':''):'')+(noMgd&&lows.length?'뺀 마가데: '+lows.join(', ')+'\n':'')+(have.length?'적용 중인 조각 가격(만) / 교환불가 가중치: '+have.map(c=>`${c[2]} ${data[c[0]].price}/${data[c[0]].weight}`).join(', '):'');
+  note.textContent='노란 숫자는 작업마다 드는 평균 메소예요. '+(MOB?'누르면':'커서를 올리면')+' 그 지점까지의 누적이 보여요. 스타포스는 사이트 설정(샤타, 터졌을 때 노작값 포함) 그대로, 코어는 조각값만(기운 제외)이에요. 물음표(익셉·시드링·소울 등)는 사이트에 비용이 안 나와서 누적에서 빠져요.\n'+(mode==='easy'?'솔플은 110%(노말 카링만 115%), 파티는 광휘가 나오는 보스(하드 이상 대적자·흉성·림보·벨로나·발드릭스·유피테르)와 12마리에 새로 들어오면서 낮은 보스를 밀어내는 보스(익스우·노흉·노림·노발·노유피)만 봐요. 3인 40%, 2인 60%이고 익스우와 노흉은 2인부터예요. 주간 수익은 결정석에 메소캐라 물욕템 기댓값(드롭 310%, 2027-01-01)을 더한 어림값이고, 검은마법사는 월 수익을 주로 나눴어요. 자리가 모자라면 윌을 데미안보다 먼저 빼요.\n':'')+(mode!=='eff'?'3인 40% · 2인 60% · 솔플 110%(하카링은 3인 없이 2인부터). 익검은 하이퍼스탯 3번 배율이에요. 윈브·나워·스커는 보석 낀 배율이고, 지금 안 끼고 있으면 추정값이에요. 심볼의 포스 효과와 소울·시드링·익셉은 계산에서 빠져 있어요.\n'+(noKing.length?'익검 하이퍼 3번을 못 읽어 지금 하이퍼스탯으로 계산: '+noKing.map(c=>c[2]).join(', ')+'\n':'')+(noCut.length?'보스 배율을 못 읽음: '+noCut.map(c=>c[2]).join(', ')+'\n':''):'')+(noMgd&&lows.length?'뺀 마가데: '+lows.join(', ')+'\n':'')+(have.length?'적용 중인 조각 가격(만) / 교환불가 가중치: '+have.map(c=>`${c[2]} ${data[c[0]].price}/${data[c[0]].weight}`).join(', '):'');
 }
 let now=null;const waitQ=[];
 function hm(t){const d=new Date(t),n=new Date(),p=x=>String(x).padStart(2,'0');return (d.toDateString()===n.toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' ')+p(d.getHours())+':'+p(d.getMinutes());}
