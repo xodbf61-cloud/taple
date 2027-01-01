@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         전캐릭 통합 스펙업 순서
 // @namespace    maplescouter-allspec
-// @version      1.15.0
+// @version      1.16.0
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @description  7캐릭 스펙업 순서를 100억당 최종뎀 순으로 모아보기
@@ -440,9 +440,19 @@ const more=c=>{
 // 보스 목표: [사이트 이름, 난이도, 줄임말, 3인(40%) 여부]
 const BOSS=[['스우','Extreme','익스우',0],['흉성','Normal','노흉',0],['칼로스','Chaos','카칼',0],['벨로나','Normal','노벨',0],['림보','Normal','노림',1],['발드릭스','Normal','노발',1],['유피테르','Normal','노유피',1],['세렌','Extreme','익세',1],['검은 마법사','Extreme','익검마',1],['카링','Hard','하카링',0],['대적자','Hard','하드 대적자',1],['흉성','Hard','하흉',1],['림보','Hard','하림',1],['벨로나','Hard','하벨',1],['발드릭스','Hard','하발',1],['유피테르','Hard','하유피',1],['칼로스','Extreme','익칼',1],['대적자','Extreme','익대적자',1],['카링','Extreme','익카링',1],['림보','Extreme','익림',1],['발드릭스','Extreme','익발',1]];
 // 파티 간소화: 솔플(110%), 광휘가 나오는 보스 파티, 새 던전이 12마리에 들어오는 파티만 남긴다
-// [난이도, 줄임말, 결정석(억, 2026-10-22), 물욕템 솔플/2인/3인(억, 메소캐라 2027-01-01 드롭 310%), 종류, 솔플 기준%(없으면 110)] g=광휘, n=새 던전, 종류가 없으면 솔플만
-// 물욕템 값은 드롭 310%에서 읽은 것이라 내 드롭률 325%로 맞춘다 (확률은 1+드롭률에 비례)
-const DROP=(1+3.25)/(1+3.10);
+// [난이도, 줄임말, 결정석(억, 2026-10-22), 물욕템 예전 값(파티 인원 수 판단에만 씀, 금액은 DROPS로 계산), 종류, 솔플 기준%(없으면 110)] g=광휘, n=새 던전, 종류가 없으면 솔플만
+// 물욕템 시세(억): 메이플증권(mitemprice.kr) 본서버 최저가. 깃허브 drops.json이 더 새로우면 받아서 쓴다. 상자류·조각류는 메소캐라 값으로 고정
+const DP0={"루컨마":16.5,"언컨":140,"안대":36.5,"가엔링":0.1256,"트와마크":0.03,"몽벨":40,"마도서":41,"에스텔라":0.026,"거공":41,"데브펜":0.07,"고근":50.99,"커포":15.5,"미트라":28.2,"해머얼굴":41.4,"해머눈":164.8,"해머귀고리":556.69,"해머훈장":388,"해머벨트":29.9,"생마석":4.444,"신마석":15.777,"소울1":0.15,"소울2":0.38,"소울3":0.3311,"소울4":13,"에테상자":0.0889,"욕망상자":7,"맹세상자":7,"갈망상자":7,"핏빛원혼":376,"불멸":525.56,"악몽":418.89,"속삭임":404,"맹세":514,"창뱃":133.33,"광기상자":5.54,"홍옥":0.392,"흑옥":1.42,"백옥":2.838,"생명반지":6.409,"에리온":0.00321,"의지조각":0.0025,"의지":0.005,"잔재":0.5543,"젬스톤거울":0.0024,"젬스톤미트라":0.0077},DP_AT='1/1';
+let DP={...DP0},dpAt=DP_AT;
+// 보스별 드롭(메소캐라 추정 확률 %, 드롭 337%+그리드 20%+기본 24% 기준). 숫자만=드롭률 적용, !=드롭률 미적용, '=개수'=확정(파티원과 나눔), '*개수'=확정(개인), 칠흑=칠흑 장신구 7종 평균
+const DROPS={"하스우":["루컨마 .58","홍옥 6.5"],"익스우":["언컨 1.8","루컨마 2.6","백옥 6.5"],"하데미안":["안대 .48","홍옥 6.5"],"하루시드":["몽벨 .46","홍옥 6.5","트와마크 11.8"],"하윌":["마도서 .65","홍옥 6.5","트와마크 11.8","젬스톤거울 =1"],"카엔슬":["흑옥 6.5","가엔링 25"],"카더스크":["거공 .53","흑옥 6.5","에스텔라 11.8"],"하듄켈":["커포 .53","흑옥 6.5","에스텔라 11.8"],"하진힐라":["고근 .48","흑옥 6.5","데브펜 11.8"],"노세렌":["흑옥 6.5","데브펜 4.8"],"하세렌":["미트라 3","백옥 6.5","데브펜 11.8","젬스톤미트라 =1"],"익세":["해머얼굴 !.9","미트라 7.8","백옥 6.5","데브펜 11.8","젬스톤미트라 =1","에리온 =30"],"이칼":["백옥 6.5"],"노칼":["생마석 2.3","백옥 6.5","의지조각 =3"],"카칼":["에테상자 !2","생마석 15.2","생명반지 6.5","의지 =5"],"익칼":["해머눈 !1","에테상자 !2","생마석 15.2","생명반지 6.5","의지 =14","에리온 =180"],"이대적":["백옥 6.5"],"노대적":["소울1 2.3","생마석 9.2","백옥 6.5","의지조각 =4"],"하대적":["불멸 .48","소울1 4.6","에테상자 !2","생마석 15.2","생명반지 6.5","의지 =6","에리온 =30"],"익대적":["해머훈장 !1","불멸 .72","소울1 6.9","에테상자 !2","생마석 15.2","생명반지 6.5","의지 =16","에리온 =240"],"이카링":["백옥 6.5","의지조각 =1"],"노카링":["소울1 2.3","생마석 9.2","백옥 6.5","칠흑 0.92","의지조각 =5"],"하카링":["소울1 4.6","에테상자 !2","신마석 1.4","생명반지 6.5","칠흑 1.8","의지 =7","에리온 =60"],"익카링":["소울1 6.9","해머귀고리 !1","에테상자 !2","신마석 1.8","생명반지 6.5","칠흑 1.8","의지 =18","에리온 =480"],"노흉":["소울2 2.3","생마석 9.2","백옥 6.5","칠흑 0.92","의지조각 =6"],"하흉":["악몽 .48","소울2 4.6","에테상자 !2","신마석 1.4","생명반지 6.5","칠흑 1.8","의지 =18","에리온 =90"],"이벨":["백옥 6.5"],"노벨":["소울2 2.3","생마석 9.2","백옥 6.5","칠흑 0.92","잔재 *1"],"하벨":["핏빛원혼 .48","소울2 4.6","광기상자 !1","신마석 1.4","생명반지 6.5","칠흑 1.8","잔재 *2","에리온 =100"],"노림":["소울3 2.3","신마석 .92","생명반지 6.5","칠흑 0.92","잔재 *1"],"하림":["속삭임 .48","소울3 4.6","욕망상자 !1","신마석 1.4","생명반지 6.5","칠흑 1.8","에리온 =60","잔재 *2"],"익림":["속삭임 .72","소울3 6.9","욕망상자 !1","신마석 1.8","생명반지 6.5","칠흑 1.8","에리온 =60","잔재 *5"],"노발":["소울3 2.3","신마석 .92","생명반지 6.5","칠흑 0.92","잔재 *1"],"하발":["맹세 .48","소울3 4.6","맹세상자 !1","신마석 1.4","생명반지 6.5","칠흑 1.8","에리온 =120","잔재 *2"],"익발":["맹세 .72","소울3 6.9","맹세상자 !1","신마석 1.8","생명반지 6.5","칠흑 1.8","에리온 =120","잔재 *5"],"노유피":["소울4 2.3","신마석 .92","생명반지 6.5","칠흑 0.92","잔재 *1","에리온 =45"],"하유피":["소울4 4.6","신마석 1.4","생명반지 6.5","칠흑 1.8","갈망상자 !1","잔재 *2","에리온 =360"],"하검마":["창뱃 .96","백옥 6.5"],"익검마":["해머벨트 !1.5","창뱃 4.6","백옥 6.5"]};
+const DROP=(1+3.25+.44)/(1+3.37+.44);
+const dpOf=k=>k==='칠흑'?['루컨마','안대','몽벨','마도서','거공','커포','고근'].reduce((a,q)=>a+DP[q],0)/7:DP[k]||0;
+const ivOf=(nm,n)=>(DROPS[nm]||[]).reduce((a,e)=>{const [k,q]=e.split(' '),v=+q.replace(/[!=*]/,''),c=dpOf(k);return a+(q[0]==='*'?c*v:q[0]==='='?c*v/n:c*v/100*(q[0]==='!'?1:DROP)/n);},0);
+const dpOk=o=>o&&typeof o.t==='number'&&o.t<Date.now()+864e5&&typeof o.at==='string'&&o.at.length<20&&o.price&&typeof o.price==='object';
+const dpUse=o=>{Object.keys(DP0).forEach(k=>{const v=o.price[k];if(typeof v==='number'&&isFinite(v)&&v>=0&&v<1e4)DP[k]=v;});dpAt=o.at;};
+try{const o=JSON.parse(localStorage.getItem('so-drop')||'null');if(dpOk(o)&&o.t>1798796584652)dpUse(o);}catch(e){}
+const dpPull=async()=>{try{const q=await fetch('https://raw.githubusercontent.com/xodbf61-cloud/taple/main/drops.json',{cache:'no-store',credentials:'omit'});if(!q.ok)return;const o=await q.json();if(!dpOk(o))return;dpUse(o);localStorage.setItem('so-drop',JSON.stringify(o));}catch(e){}};
 const DUN={
 '스우':[['Hard','하스우',.489,[.10]],['Extreme','익스우',5.45,[2.70,1.35],'n']],'데미안':[['Hard','하데미안',.464,[.17]]],'루시드':[['Hard','하루시드',.597,[.18]]],'윌':[['Hard','하윌',.732,[.26]]],
 '가디언 엔젤 슬라임':[['Chaos','카엔슬',.713,[.11]]],'더스크':[['Chaos','카더스크',.663,[.27]]],'듄켈':[['Hard','하듄켈',.896,[.16]]],'진 힐라':[['Hard','하진힐라',1,[.30]]],
@@ -461,8 +471,8 @@ let simp={g:1,n:1,s:1},srt='cost';
 const nsp=t=>String(t).replace(/\s/g,'');
 const dunOf=(x,gm)=>{
   const cut=(b,d)=>(x.cuts||[]).find(z=>nsp(z.boss)===nsp(b)&&z.difficulty===d),rate=q=>q&&q.analytics!=='입장 불가능'&&q.clearRate>0?q.clearRate*gm*100:0;
-  const out=Object.entries(DUN).map(([b,l])=>l.map(([d,n,p,it,k,solo])=>{const q=cut(b,d),z=BOSS.find(z=>nsp(z[0])===nsp(b)&&z[1]===d);return {b,n,p,it:it.map(v=>v*DROP),k,pt:z?(z[3]?3:2):1,solo:solo||110,r:q?rate(q):p<1.1?1e6:0,lim:q?q.isPartyLimit:1};}));
-  return {w:out,m:DUN_M.map(([d,n,p,i])=>({b:'검은 마법사',n,p:p+i*DROP,kp:p,r:rate(d==='Extreme'&&x.king||cut('검은 마법사',d))}))};
+  const out=Object.entries(DUN).map(([b,l])=>l.map(([d,n,p,it,k,solo])=>{const q=cut(b,d),z=BOSS.find(z=>nsp(z[0])===nsp(b)&&z[1]===d);return {b,n,p,it:it.map((_,i)=>ivOf(n,i+1)),iv:[1,2,3].map(c=>ivOf(n,c)),k,pt:z?(z[3]?3:2):1,solo:solo||110,r:q?rate(q):p<1.1?1e6:0,lim:q?q.isPartyLimit:1};}));
+  return {w:out,m:DUN_M.map(([d,n,p])=>({b:'검은 마법사',n,p:p+ivOf(n,1),kp:p,r:rate(d==='Extreme'&&x.king||cut('검은 마법사',d))}))};
 };
 // 지금 상승량(로그 L)에서 가장 돈이 되는 12마리. 켜 둔 종류의 파티만 쓴다
 // full: 보스 목표 순. BOSS에 있는 파티(2인 60%, 허용된 보스는 3인 40%)를 전부 쓴다
@@ -472,7 +482,7 @@ const lineUp=(D,L,full)=>{
     const ns=[];if(can(o,o.solo))ns.push([1,o.solo]);
     if(full){if(o.pt>1&&can(o,60))ns.push([2,60]);if(o.pt>2&&can(o,40)&&o.lim>=3)ns.push([3,40]);}
     else if(o.k&&simp[o.k]){if(can(o,60)&&o.lim>=2)ns.push([2,60]);if(o.it.length>2&&can(o,40)&&o.lim>=3)ns.push([3,40]);}
-    ns.forEach(([n,t])=>{const v=o.p/n+(o.it[n-1]??(full?o.it[0]/n:0));if(!b||v>b.v)b={o,t,v,n};});
+    ns.forEach(([n,t])=>{const v=o.p/n+(full?o.iv[n-1]:o.it[n-1]||0);if(!b||v>b.v)b={o,t,v,n};});
   });if(b)w.push(b);});
   // 카엔슬은 안 가는 보스라 제일 먼저 빼고, 윌은 데미안보다 먼저 뺀다 (사용자 우선순위)
   const dm=w.find(c=>c.o.b==='데미안'),pr=c=>c.o.b==='가디언 엔젤 슬라임'?-1:c.o.b==='윌'&&dm?Math.min(c.v,dm.v-1e-4):c.v;
@@ -800,7 +810,7 @@ function askAuc(){
 }
 function draw(){
   keepSet();aucLoad();
-  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 '+(srt==='pay'?'회수가 빠른 순':'다음 보스까지 비용이 적은 순'):mode==='boss'?(srt==='pay'?'-다음 보스 단계 회수가 빠른 순':'-다음 보스 단계까지 비용이 적은 순'):'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.15.0</span></span></span>';
+  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 '+(srt==='pay'?'회수가 빠른 순':'다음 보스까지 비용이 적은 순'):mode==='boss'?(srt==='pay'?'-다음 보스 단계 회수가 빠른 순':'-다음 보스 단계까지 비용이 적은 순'):'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.16.0</span></span></span>';
   const st=el('span','text-text-gray-med text-xs');st.textContent=status;head.append(st);
   [['eff','효율 순'],['boss','보스 목표 순'],['easy','파티 간소화']].forEach(([k,t])=>{const b=el('button');b.type='button';b.textContent=t;b.style.cssText='padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid #ff6a00;'+(mode===k?'background:#ff6a00;color:#fff':'color:#ff6a00');b.onclick=()=>{mode=k;box.scrollTop=0;draw();};head.append(b);});
   const got=c=>data[c[0]]&&!data[c[0]].err,full=ALL.every(got);
@@ -889,14 +899,14 @@ function draw(){
   const have=CH.filter(c=>data[c[0]]&&data[c[0]].cells.length);
   const lows=have.map(c=>{const l=data[c[0]].low;return l===null?c[2]+' 확인 못 함':l.length?c[2]+' '+l.map(x=>x[1]+' '+x[2]+'%').join('·'):'';}).filter(Boolean);
   note.style.whiteSpace='pre-line';const Z=mode==='eff'?null:allInc(mode!=='easy');
-  note.textContent='노란 숫자는 작업마다 드는 평균 메소예요. '+(MOB?'누르면':'커서를 올리면')+' 그 지점까지의 누적이 보여요. 스타포스는 사이트 설정(샤타, 터졌을 때 노작값 포함) 그대로, 코어는 조각값만(기운 제외)이에요. 물음표(익셉·시드링·소울 등)는 사이트에 비용이 안 나와서 누적에서 빠져요.\n'+(mode==='easy'?'솔플은 110%(노말 카링만 115%), 파티는 광휘가 나오는 보스(하드 이상 대적자·흉성·림보·벨로나·발드릭스·유피테르)와 12마리에 새로 들어오면서 낮은 보스를 밀어내는 보스(익스우·노흉·노림·노발·노유피)만 봐요. 3인 40%, 2인 60%이고 익스우와 노흉은 2인부터예요. 주간 수익은 결정석에 메소캐라 물욕템 기댓값(전 캐릭 드롭 325%, 2027-01-01 시세)을 더한 어림값이고, 검은마법사는 월 수익을 주로 나눴어요. 자리가 모자라면 윌을 데미안보다 먼저 빼요.\n':'')+(mode==='boss'?'주간 수익은 결정석에 메소캐라 물욕템 기댓값(전 캐릭 드롭 325%, 2027-01-01 시세)을 더한 어림값이고, 회수는 이번 단계 비용을 늘어난 수익으로 나눈 거예요. 검은마법사는 월 수익을 주로 나눴어요.\n':'')+(Z?'전 캐릭 수익은 위 단계부터 차례로 다 했을 때 값이고, 챌린저스 월드인 호영 수익도 들어 있어요.'+(Z.past.length?' 지금 안 불러온 캐릭은 마지막으로 읽은 배율로 넣었어요('+Z.past.join(', ')+').':'')+(Z.miss.length?' 한 번도 안 불러온 캐릭은 빠져 있어요('+Z.miss.join(', ')+').':'')+'\n':'')+(mode!=='eff'?'3인 40% · 2인 60% · 솔플 110%(하카링은 3인 없이 2인부터). 익검은 하이퍼스탯 3번 배율이에요. 윈브·나워·스커는 보석 낀 배율이고, 지금 안 끼고 있으면 추정값이에요. 심볼의 포스 효과와 소울·시드링·익셉은 계산에서 빠져 있어요.\n'+(noKing.length?'익검 하이퍼 3번을 못 읽어 지금 하이퍼스탯으로 계산: '+noKing.map(c=>c[2]).join(', ')+'\n':'')+(noCut.length?'보스 배율을 못 읽음: '+noCut.map(c=>c[2]).join(', ')+'\n':''):'')+(noMgd&&lows.length?'뺀 마가데: '+lows.join(', ')+'\n':'')+(have.some(c=>data[c[0]].x)?'조각은 야누스를 빼고 캐릭터마다 누적 '+FRAG_MAX.toLocaleString()+'개까지만 써요(지금 → 다 했을 때): '+have.filter(c=>data[c[0]].x).map(c=>{const x=data[c[0]].x;return c[2]+' '+(x.frag==null?'못 읽음(제한 없음)':x.frag.toLocaleString()+(x.fragTo==null?'':' → '+x.fragTo.toLocaleString()));}).join(', ')+'\n':'')+(have.length?'적용 중인 조각 가격(만) / 교환불가 가중치: '+have.map(c=>`${c[2]} ${data[c[0]].price}/${data[c[0]].weight}`).join(', '):'');
+  note.textContent='노란 숫자는 작업마다 드는 평균 메소예요. '+(MOB?'누르면':'커서를 올리면')+' 그 지점까지의 누적이 보여요. 스타포스는 사이트 설정(샤타, 터졌을 때 노작값 포함) 그대로, 코어는 조각값만(기운 제외)이에요. 물음표(익셉·시드링·소울 등)는 사이트에 비용이 안 나와서 누적에서 빠져요.\n'+(mode==='easy'?'솔플은 110%(노말 카링만 115%), 파티는 광휘가 나오는 보스(하드 이상 대적자·흉성·림보·벨로나·발드릭스·유피테르)와 12마리에 새로 들어오면서 낮은 보스를 밀어내는 보스(익스우·노흉·노림·노발·노유피)만 봐요. 3인 40%, 2인 60%이고 익스우와 노흉은 2인부터예요. 주간 수익은 결정석에 물욕템 기댓값(시세 메이플증권 '+dpAt+', 확률 메소캐라 추정, 전 캐릭 드롭 325%)을 더한 어림값이고, 검은마법사는 월 수익을 주로 나눴어요. 자리가 모자라면 윌을 데미안보다 먼저 빼요.\n':'')+(mode==='boss'?'주간 수익은 결정석에 물욕템 기댓값(시세 메이플증권 '+dpAt+', 확률 메소캐라 추정, 전 캐릭 드롭 325%)을 더한 어림값이고, 회수는 이번 단계 비용을 늘어난 수익으로 나눈 거예요. 검은마법사는 월 수익을 주로 나눴어요.\n':'')+(Z?'전 캐릭 수익은 위 단계부터 차례로 다 했을 때 값이고, 챌린저스 월드인 호영 수익도 들어 있어요.'+(Z.past.length?' 지금 안 불러온 캐릭은 마지막으로 읽은 배율로 넣었어요('+Z.past.join(', ')+').':'')+(Z.miss.length?' 한 번도 안 불러온 캐릭은 빠져 있어요('+Z.miss.join(', ')+').':'')+'\n':'')+(mode!=='eff'?'3인 40% · 2인 60% · 솔플 110%(하카링은 3인 없이 2인부터). 익검은 하이퍼스탯 3번 배율이에요. 윈브·나워·스커는 보석 낀 배율이고, 지금 안 끼고 있으면 추정값이에요. 심볼의 포스 효과와 소울·시드링·익셉은 계산에서 빠져 있어요.\n'+(noKing.length?'익검 하이퍼 3번을 못 읽어 지금 하이퍼스탯으로 계산: '+noKing.map(c=>c[2]).join(', ')+'\n':'')+(noCut.length?'보스 배율을 못 읽음: '+noCut.map(c=>c[2]).join(', ')+'\n':''):'')+(noMgd&&lows.length?'뺀 마가데: '+lows.join(', ')+'\n':'')+(have.some(c=>data[c[0]].x)?'조각은 야누스를 빼고 캐릭터마다 누적 '+FRAG_MAX.toLocaleString()+'개까지만 써요(지금 → 다 했을 때): '+have.filter(c=>data[c[0]].x).map(c=>{const x=data[c[0]].x;return c[2]+' '+(x.frag==null?'못 읽음(제한 없음)':x.frag.toLocaleString()+(x.fragTo==null?'':' → '+x.fragTo.toLocaleString()));}).join(', ')+'\n':'')+(have.length?'적용 중인 조각 가격(만) / 교환불가 가중치: '+have.map(c=>`${c[2]} ${data[c[0]].price}/${data[c[0]].weight}`).join(', '):'');
 }
 let now=null;const waitQ=[];
 function hm(t){const d=new Date(t),n=new Date(),p=x=>String(x).padStart(2,'0');return (d.toDateString()===n.toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' ')+p(d.getHours())+':'+p(d.getMinutes());}
 async function run(list,force){
   // 불러오는 중에 누른 캐릭터는 차례를 기다렸다가 이어서 불러온다
   if(busy){list.forEach(c=>{if(c!==now&&!waitQ.includes(c))waitQ.push(c);});draw();return;}
-  busy=true;list.forEach(c=>{on[c[0]]=true;});
+  busy=true;list.forEach(c=>{on[c[0]]=true;});if(list===ALL)dpPull();
   const keep=localStorage.getItem('character-store');let bad=[],todo=list;
   for(let t=0;t<2&&todo.length;t++){
     const miss=[];
@@ -916,6 +926,7 @@ async function run(list,force){
 (MOB?window:box).addEventListener('scroll',hideTip);
 if(MOB)box.addEventListener('click',e=>{if(!e.target.closest('.cursor-pointer'))hideTip();});
 status='';draw();
+dpPull().then(()=>draw());
 aucPull().then(at=>{if(at){if(!busy)status='옥션 시세 '+at+' 것으로 갱신';draw();}});
 };
 const start=()=>{
