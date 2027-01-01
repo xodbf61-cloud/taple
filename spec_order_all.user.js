@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         전캐릭 통합 스펙업 순서
 // @namespace    maplescouter-allspec
-// @version      1.14.1
+// @version      1.14.2
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @description  7캐릭 스펙업 순서를 100억당 최종뎀 순으로 모아보기
@@ -54,7 +54,9 @@ const fixCss=d=>{
   }catch(e){}
 };
 const main=async()=>{
-const CH=[['쌀포풍','섀도어','섀도어',0,'LUK'],['윙포풍','윈드브레이커','윈브',1.0795,'DEX'],['박쥐포풍','나이트워커','나워',1.0797,'LUK'],['토끼포풍','렌','렌',0,'STR'],['상어포풍','스트라이커','스커',1.091,'STR'],['활포풍','보우마스터','보마',0,'DEX'],['우치포풍','호영','호영',0,'LUK']];
+const CH=[['쌀포풍','섀도어','섀도어',0,'LUK'],['윙포풍','윈드브레이커','윈브',1.0795,'DEX'],['박쥐포풍','나이트워커','나워',1.0797,'LUK'],['토끼포풍','렌','렌',0,'STR'],['상어포풍','스트라이커','스커',1.091,'STR'],['우치포풍','호영','호영',0,'LUK'],['활포풍','보우마스터','보마',0,'DEX']];
+// 전체 불러오기에서 빼는 캐릭터 (이름 옆 불러오기로는 볼 수 있음)
+const ALL=CH.filter(c=>c[2]!=='보마');
 // 보석(블루 젬)을 실제로 끼고 있으면 사이트 값에 이미 들어 있으므로 추정 배율을 곱하지 않는다
 const GEMH=Object.fromEntries(CH.map(c=>[c[0],c[3]]));
 const wearsGem=eq=>(eq||[]).some(e=>String(e&&e.iconUrl||'').includes('KEMHJOJD'));
@@ -785,11 +787,11 @@ function askAuc(){
 }
 function draw(){
   keepSet();aucLoad();
-  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 '+(srt==='pay'?'회수가 빠른 순':'다음 보스까지 비용이 적은 순'):mode==='boss'?(srt==='pay'?'-다음 보스 단계 회수가 빠른 순':'-다음 보스 단계까지 비용이 적은 순'):'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.14.1</span></span></span>';
+  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 '+(srt==='pay'?'회수가 빠른 순':'다음 보스까지 비용이 적은 순'):mode==='boss'?(srt==='pay'?'-다음 보스 단계 회수가 빠른 순':'-다음 보스 단계까지 비용이 적은 순'):'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.14.2</span></span></span>';
   const st=el('span','text-text-gray-med text-xs');st.textContent=status;head.append(st);
   [['eff','효율 순'],['boss','보스 목표 순'],['easy','파티 간소화']].forEach(([k,t])=>{const b=el('button');b.type='button';b.textContent=t;b.style.cssText='padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid #ff6a00;'+(mode===k?'background:#ff6a00;color:#fff':'color:#ff6a00');b.onclick=()=>{mode=k;box.scrollTop=0;draw();};head.append(b);});
-  const got=c=>data[c[0]]&&!data[c[0]].err,full=CH.every(got);
-  const all=btn(full?'전체 새로고침':'전체 불러오기',()=>run(CH,true));all.title='넥슨에서 최신 정보를 받아 다시 계산';all.style.marginLeft='auto';
+  const got=c=>data[c[0]]&&!data[c[0]].err,full=ALL.every(got);
+  const all=btn(full?'전체 새로고침':'전체 불러오기',()=>run(ALL,true));all.title='넥슨에서 최신 정보를 받아 다시 계산';all.style.marginLeft='auto';
   const x=btn('닫기',()=>{if(WIN)window.close();else if(MOB)phone(false);else box.style.display='none';});head.append(all,x);
   bar.innerHTML='';bar2.innerHTML='';
   CH.forEach(c=>{
@@ -866,7 +868,7 @@ function draw(){
     });
     if(!P.goals.length)fr.append(el('div','text-xs','추천 항목만으로 갈 수 있는 다음 단계가 없어요.'));
   }else{const l=merged();stamp(l,priceOf);l.forEach(put);}
-  if(!CH.some(c=>data[c[0]])){fr.textContent='';const e=el('div','text-sm','보고 싶은 캐릭터의 <b>불러오기</b>를 누르세요. 7캐릭을 다 보려면 위의 <b>전체 불러오기</b>를 누르면 돼요.');e.style.cssText='flex:0 0 100%;padding:28px 12px;text-align:center;line-height:1.7';fr.append(e);}
+  if(!CH.some(c=>data[c[0]])){fr.textContent='';const e=el('div','text-sm','보고 싶은 캐릭터의 <b>불러오기</b>를 누르세요. 위의 <b>전체 불러오기</b>는 보마를 뺀 6캐릭을 불러와요.');e.style.cssText='flex:0 0 100%;padding:28px 12px;text-align:center;line-height:1.7';fr.append(e);}
   grid.append(fr);
   const have=CH.filter(c=>data[c[0]]&&data[c[0]].cells.length);
   const lows=have.map(c=>{const l=data[c[0]].low;return l===null?c[2]+' 확인 못 함':l.length?c[2]+' '+l.map(x=>x[1]+' '+x[2]+'%').join('·'):'';}).filter(Boolean);
