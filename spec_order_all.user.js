@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         전캐릭 통합 스펙업 순서
 // @namespace    maplescouter-allspec
-// @version      1.13.0
+// @version      1.13.1
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @description  7캐릭 스펙업 순서를 100억당 최종뎀 순으로 모아보기
@@ -457,28 +457,30 @@ let simp={g:1,n:1,s:1};
 const nsp=t=>String(t).replace(/\s/g,'');
 const dunOf=(x,gm)=>{
   const cut=(b,d)=>(x.cuts||[]).find(z=>nsp(z.boss)===nsp(b)&&z.difficulty===d),rate=q=>q&&q.analytics!=='입장 불가능'&&q.clearRate>0?q.clearRate*gm*100:0;
-  const out=Object.entries(DUN).map(([b,l])=>l.map(([d,n,p,it,k,solo])=>{const q=cut(b,d);return {b,n,p,it,k,solo:solo||110,r:q?rate(q):p<1.1?1e6:0,lim:q?q.isPartyLimit:1};}));
+  const out=Object.entries(DUN).map(([b,l])=>l.map(([d,n,p,it,k,solo])=>{const q=cut(b,d),z=BOSS.find(z=>nsp(z[0])===nsp(b)&&z[1]===d);return {b,n,p,it,k,pt:z?(z[3]?3:2):1,solo:solo||110,r:q?rate(q):p<1.1?1e6:0,lim:q?q.isPartyLimit:1};}));
   return {w:out,m:DUN_M.map(([d,n,p])=>({b:'검은 마법사',n,p,r:rate(d==='Extreme'&&x.king||cut('검은 마법사',d))}))};
 };
 // 지금 상승량(로그 L)에서 가장 돈이 되는 12마리. 켜 둔 종류의 파티만 쓴다
-const lineUp=(D,L)=>{
+// full: 보스 목표 순. BOSS에 있는 파티(2인 60%, 허용된 보스는 3인 40%)를 전부 쓴다
+const lineUp=(D,L,full)=>{
   const M=Math.exp(L)*(1+1e-9),can=(o,t)=>o.r*M>=t,w=[];
   D.w.forEach(l=>{let b=null;l.forEach(o=>{
     const ns=[];if(can(o,o.solo))ns.push([1,o.solo]);
-    if(o.k&&simp[o.k]){if(can(o,60)&&o.lim>=2)ns.push([2,60]);if(o.it.length>2&&can(o,40)&&o.lim>=3)ns.push([3,40]);}
-    ns.forEach(([n,t])=>{const v=o.p/n+(o.it[n-1]||0);if(!b||v>b.v)b={o,t,v,n};});
+    if(full){if(o.pt>1&&can(o,60))ns.push([2,60]);if(o.pt>2&&can(o,40)&&o.lim>=3)ns.push([3,40]);}
+    else if(o.k&&simp[o.k]){if(can(o,60)&&o.lim>=2)ns.push([2,60]);if(o.it.length>2&&can(o,40)&&o.lim>=3)ns.push([3,40]);}
+    ns.forEach(([n,t])=>{const v=o.p/n+(o.it[n-1]??(full?o.it[0]/n:0));if(!b||v>b.v)b={o,t,v,n};});
   });if(b)w.push(b);});
   // 카엔슬은 안 가는 보스라 제일 먼저 빼고, 윌은 데미안보다 먼저 뺀다 (사용자 우선순위)
   const dm=w.find(c=>c.o.b==='데미안'),pr=c=>c.o.b==='가디언 엔젤 슬라임'?-1:c.o.b==='윌'&&dm?Math.min(c.v,dm.v-1e-4):c.v;
   w.sort((a,b)=>pr(b)-pr(a));
-  const m=D.m.filter(o=>can(o,110)).pop(),all=w.slice(0,12);
+  const m=D.m.map(o=>{const t=[110,...(full&&o.n==='익검마'?[60,40]:[])].find(t=>can(o,t));return t&&{...o,t,p:o.p/({60:2,40:3}[t]||1)};}).filter(Boolean).pop(),all=w.slice(0,12);
   return {l:all,m,v:all.reduce((a,c)=>a+c.v,0)+(m?m.p/4.345:0)};
 };
 const upName=c=>c.o.n+' '+(LVN[c.t]||'솔플');
 const lineDiff=(a,b)=>{
   const A=new Map(a.l.map(c=>[c.o.b,c])),B=new Map(b.l.map(c=>[c.o.b,c]));
   const inn=b.l.filter(c=>!A.has(c.o.b)),out=a.l.filter(c=>!B.has(c.o.b)),up=b.l.filter(c=>A.has(c.o.b)&&upName(A.get(c.o.b))!==upName(c)).map(c=>[A.get(c.o.b),c]);
-  if(b.m&&(!a.m||a.m.n!==b.m.n))up.push([a.m?{o:a.m,t:110}:null,{o:b.m,t:110}]);
+  if(b.m&&(!a.m||a.m.n!==b.m.n||a.m.t!==b.m.t))up.push([a.m?{o:a.m,t:a.m.t}:null,{o:b.m,t:b.m.t}]);
   return {inn,out,up,d:b.v-a.v};
 };
 const GEMD={'윈브':1.202,'나워':1.204,'스커':1.223},LVN={40:'3인',60:'2인',110:'솔플'};
@@ -523,7 +525,7 @@ const bossPlan=(list,cap,easy)=>{
       if(!mp.has(k))mp.set(k,[]);mp.get(k).push(o);
     });
     const rates=BOSS.map(b=>{const q=(b[2]==='익검마'&&x.king)||(x.cuts||[]).find(z=>z.boss===b[0]&&z.difficulty===b[1]);return q&&q.analytics!=='입장 불가능'&&q.clearRate>0?{n:b[2],r:q.clearRate*gm*100,lv:[40,60,110].filter(t=>t!==40||(b[3]&&q.isPartyLimit>=3))}:null;}).filter(Boolean);
-    return {ch,x,rates,chains:[...mp.values()],L:0,M:1,D:easy?dunOf(x,gm):null};
+    return {ch,x,rates,chains:[...mp.values()],L:0,M:1,D:dunOf(x,gm)};
   });
   const next=s=>{
     let need=Infinity;s.rates.forEach(b=>b.lv.forEach(t=>{const f=Math.log(t/b.r)-s.L;if(f>1e-9&&f<need)need=f;}));
@@ -545,8 +547,8 @@ const bossPlan=(list,cap,easy)=>{
     const v0=b.x.vf(b.M),cells=l.sort((p,q)=>q.c.item[7]-p.c.item[7]||p.i-q.i).map(o=>{const p=b.x.vf(b.M);b.M*=1+o.g;b.L+=o.lg;const v=b.x.vf(b.M);return {...o.c,alt:null,d:v-p,sum:v-b.x.vf(1),tot:v};});
     tot+=cost;b.sum=(b.sum||0)+cost;
     const hit=[];b.rates.forEach(q=>{const up=q.lv.filter(t=>q.r*Math.exp(L0)<t-1e-6&&q.r*Math.exp(b.L)>=t-1e-6);if(up.length)hit.push({n:q.n,t:up[up.length-1],a:q.r*Math.exp(L0),b:q.r*Math.exp(b.L)});});
-    const lu=easy?lineUp(b.D,b.L):null,sw=easy?lineDiff(lineUp(b.D,L0),lu):null;if(sw)sw.lu=lu;
-    if(sw){hit.length=0;[...sw.inn,...sw.up.map(u=>u[1])].forEach(c=>hit.push({n:c.o.n,t:c.t,a:c.o.r*Math.exp(L0),b:c.o.r*Math.exp(b.L)}));}
+    const lu=lineUp(b.D,b.L,!easy),sw=lineDiff(lineUp(b.D,L0,!easy),lu);sw.lu=lu;
+    if(easy){hit.length=0;[...sw.inn,...sw.up.map(u=>u[1])].forEach(c=>hit.push({n:c.o.n,t:c.t,a:c.o.r*Math.exp(L0),b:c.o.r*Math.exp(b.L)}));}
     out.push({ch:b.ch,hit,sw,cells,cost,tot,own:b.sum,dv:b.x.vf(b.M)-b.x.vf(1),v:b.x.vf(b.M)});
     b.chains=b.chains.map(c=>c.filter(o=>!used.has(o))).filter(c=>c.length);next(b);
   }
@@ -769,7 +771,7 @@ function askAuc(){
 }
 function draw(){
   keepSet();aucLoad();
-  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 다음 보스까지 비용이 적은 순':mode==='boss'?'-다음 보스 단계까지 비용이 적은 순':'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.13.0</span></span></span>';
+  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 다음 보스까지 비용이 적은 순':mode==='boss'?'-다음 보스 단계까지 비용이 적은 순':'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.13.1</span></span></span>';
   const st=el('span','text-text-gray-med text-xs');st.textContent=status;head.append(st);
   [['eff','효율 순'],['boss','보스 목표 순'],['easy','파티 간소화']].forEach(([k,t])=>{const b=el('button');b.type='button';b.textContent=t;b.style.cssText='padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid #ff6a00;'+(mode===k?'background:#ff6a00;color:#fff':'color:#ff6a00');b.onclick=()=>{mode=k;box.scrollTop=0;draw();};head.append(b);});
   const got=c=>data[c[0]]&&!data[c[0]].err,full=CH.every(got);
@@ -836,10 +838,10 @@ function draw(){
       const k=g.cost/q.d;return `<div style="font-size:12px;margin-top:2px">${t.join(' · ')}</div><div style="font-size:12px;color:#7ddf8a">주 +${eok(q.d)} · ${k<1?'1주 안에':'약 '+Math.round(k).toLocaleString()+'주면'} 회수</div>`+after(q);};
     // 누르면 펼쳐지는, 이 단계를 마친 뒤의 12마리 (바뀐 보스는 초록)
     const after=q=>{const nw=new Set([...q.inn,...q.up.map(u=>u[1])].map(c=>c.o.n)),nm=c=>nw.has(c.o.n)?`<b style="font-size:11px;color:#7ddf8a">${upName(c)}</b>`:upName(c);
-      return `<details style="font-size:11px;line-height:1.5;margin-top:2px"><summary style="cursor:pointer;opacity:.75;font-size:11px">바뀐 뒤 잡는 보스 ${q.lu.l.length}마리 · 주 ${eok(q.lu.v)}</summary><div style="font-size:11px;opacity:.9;padding:2px 0 2px 12px">${q.lu.l.map(nm).join(', ')}${q.lu.m?' · 월 '+nm({o:q.lu.m,t:110}):''}</div></details>`;};
+      return `<details style="font-size:11px;line-height:1.5;margin-top:2px"><summary style="cursor:pointer;opacity:.75;font-size:11px">${nw.size?'바뀐 뒤 잡는 보스':'잡는 보스(구성 그대로)'} ${q.lu.l.length}마리 · 주 ${eok(q.lu.v)}</summary><div style="font-size:11px;opacity:.9;padding:2px 0 2px 12px">${q.lu.l.map(nm).join(', ')}${q.lu.m?' · 월 '+nm({o:q.lu.m,t:q.lu.m.t}):''}${!easy&&q.out.length?`<div style="font-size:11px;opacity:.75">빠짐: ${q.out.map(c=>c.o.n).join(', ')}</div>`:''}</div></details>`;};
     P.goals.forEach((g,i)=>{
       const h=el('div');h.style.cssText='flex:0 0 100%;padding:10px 12px;border-radius:10px;background:rgba(255,106,0,.12);font-size:13px;line-height:1.55;margin-top:'+(i?'10px':'0');
-      h.innerHTML=`<div style="font-weight:700"><span style="color:#ff8a3d">${i+1}. ${g.ch[2]}</span> ${g.hit.map(q=>`${q.n} ${LVN[q.t]||'솔플'}`).join(', ')}</div><div style="font-size:12px;opacity:.85">${g.hit.map(q=>`${q.n} ${q.a.toFixed(1)}% → ${q.b.toFixed(1)}%`).join(' · ')}</div>${easy?swap(g):''}<div style="font-size:13px">${g.ch[2]} 누적 <b style="font-size:15px;color:#f5b800">${won(g.own)}</b> · 헥환 +${Math.round(g.dv).toLocaleString()} (${Math.round(g.v).toLocaleString()})</div><div style="font-size:11px;opacity:.7">이번 단계만 ${won(g.cost)} · 기운 ${g.cells.reduce((a,c)=>a+needOf(c,3),0).toLocaleString()}개 · 조각 ${g.cells.reduce((a,c)=>a+needOf(c,4),0).toLocaleString()}개 · 전 캐릭 합계 ${won(g.tot)}</div>`;
+      h.innerHTML=`<div style="font-weight:700"><span style="color:#ff8a3d">${i+1}. ${g.ch[2]}</span> ${g.hit.map(q=>`${q.n} ${LVN[q.t]||'솔플'}`).join(', ')}</div><div style="font-size:12px;opacity:.85">${g.hit.map(q=>`${q.n} ${q.a.toFixed(1)}% → ${q.b.toFixed(1)}%`).join(' · ')}</div>${easy?swap(g):after(g.sw)}<div style="font-size:13px">${g.ch[2]} 누적 <b style="font-size:15px;color:#f5b800">${won(g.own)}</b> · 헥환 +${Math.round(g.dv).toLocaleString()} (${Math.round(g.v).toLocaleString()})</div><div style="font-size:11px;opacity:.7">이번 단계만 ${won(g.cost)} · 기운 ${g.cells.reduce((a,c)=>a+needOf(c,3),0).toLocaleString()}개 · 조각 ${g.cells.reduce((a,c)=>a+needOf(c,4),0).toLocaleString()}개 · 전 캐릭 합계 ${won(g.tot)}</div>`;
       fr.append(h);g.cells.forEach(put);
     });
     if(!P.goals.length)fr.append(el('div','text-xs','추천 항목만으로 갈 수 있는 다음 단계가 없어요.'));
