@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         전캐릭 통합 스펙업 순서
 // @namespace    maplescouter-allspec
-// @version      1.12.1
+// @version      1.12.2
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @description  7캐릭 스펙업 순서를 100억당 최종뎀 순으로 모아보기
@@ -468,8 +468,8 @@ const lineUp=(D,L)=>{
     if(o.k&&simp[o.k]){if(can(o,60)&&o.lim>=2)ns.push([2,60]);if(o.it.length>2&&can(o,40)&&o.lim>=3)ns.push([3,40]);}
     ns.forEach(([n,t])=>{const v=o.p/n+(o.it[n-1]||0);if(!b||v>b.v)b={o,t,v,n};});
   });if(b)w.push(b);});
-  // 윌은 데미안보다 먼저 뺀다 (사용자 우선순위)
-  const dm=w.find(c=>c.o.b==='데미안'),pr=c=>c.o.b==='윌'&&dm?Math.min(c.v,dm.v-1e-4):c.v;
+  // 카엔슬은 안 가는 보스라 제일 먼저 빼고, 윌은 데미안보다 먼저 뺀다 (사용자 우선순위)
+  const dm=w.find(c=>c.o.b==='데미안'),pr=c=>c.o.b==='가디언 엔젤 슬라임'?-1:c.o.b==='윌'&&dm?Math.min(c.v,dm.v-1e-4):c.v;
   w.sort((a,b)=>pr(b)-pr(a));
   const m=D.m.filter(o=>can(o,110)).pop(),all=w.slice(0,12);
   return {l:all,m,v:all.reduce((a,c)=>a+c.v,0)+(m?m.p/4.345:0)};
@@ -757,7 +757,7 @@ function askAuc(){
 }
 function draw(){
   keepSet();aucLoad();
-  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 다음 보스까지 비용이 적은 순':mode==='boss'?'-다음 보스 단계까지 비용이 적은 순':'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.12.1</span></span></span>';
+  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 다음 보스까지 비용이 적은 순':mode==='boss'?'-다음 보스 단계까지 비용이 적은 순':'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.12.2</span></span></span>';
   const st=el('span','text-text-gray-med text-xs');st.textContent=status;head.append(st);
   [['eff','효율 순'],['boss','보스 목표 순'],['easy','파티 간소화']].forEach(([k,t])=>{const b=el('button');b.type='button';b.textContent=t;b.style.cssText='padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid #ff6a00;'+(mode===k?'background:#ff6a00;color:#fff':'color:#ff6a00');b.onclick=()=>{mode=k;box.scrollTop=0;draw();};head.append(b);});
   const got=c=>data[c[0]]&&!data[c[0]].err,full=CH.every(got);
