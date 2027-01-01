@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         전캐릭 통합 스펙업 순서
 // @namespace    maplescouter-allspec
-// @version      1.10.0
+// @version      1.11.0
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @description  7캐릭 스펙업 순서를 100억당 최종뎀 순으로 모아보기
@@ -210,10 +210,21 @@ const aucAdd=t=>{
   const i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)throw new Error('시세 글이 아니에요');
   let o;try{o=JSON.parse(t.slice(i,j+1));}catch(e){throw new Error('글이 중간에 잘린 것 같아요. 전체를 다시 복사해 주세요');}
   const ok=Object.entries(o).filter(([k,v])=>aucOk(k,v));if(!ok.length)throw new Error('넣을 수 있는 시세가 없어요');
-  localStorage.setItem('so-auc',JSON.stringify({...aucSaved(),...Object.fromEntries(ok)}));aucLoad();
+  localStorage.setItem('so-auc',JSON.stringify({...aucSaved(),...Object.fromEntries(ok)}));localStorage.setItem('so-auc-t',Date.now());aucLoad();
   return [ok.length,Object.keys(o).length-ok.length];
 };
 aucLoad();
+// 깃허브에 올린 시세(auction.json)가 이 기기 것보다 새로우면 받아서 넣는다. 넣었으면 시각 글을 돌려준다
+const AUC_URL='https://raw.githubusercontent.com/xodbf61-cloud/taple/main/auction.json';
+const aucPull=async()=>{
+  try{
+    const q=await fetch(AUC_URL,{cache:'no-store',credentials:'omit'});if(!q.ok)return '';
+    const o=await q.json();
+    if(!(typeof o.t==='number'&&o.t>(+localStorage.getItem('so-auc-t')||0)&&o.t<Date.now()+864e5)||typeof o.at!=='string'||o.at.length>20||!o.out||typeof o.out!=='object')return '';
+    const ok=Object.entries(o.out).filter(([k,v])=>aucOk(k,v));if(!ok.length)return '';
+    localStorage.setItem('so-auc',JSON.stringify({...aucSaved(),...Object.fromEntries(ok)}));localStorage.setItem('so-auc-t',o.t);aucLoad();return o.at;
+  }catch(e){return '';}
+};
 const S_CO={'커맨더 포스 이어링':[25,76.3,88.7],'고통의 근원':[31,93.5,120.5],'거대한 공포':[38.1,115.2,142.4],'몽환의 벨트':[37.4,113.3,140],'루즈 컨트롤 머신 마크':[16.5,50.3,60],'마력이 깃든 안대':[24.7,74.7,92]};
 const S_ST={130:7,140:9,150:11,160:13,200:15,250:17};
 const S_AT={130:[7,8,9,10,11,12,14],140:[8,9,10,11,12,13,15],150:[9,10,11,12,13,14,16],160:[10,11,12,13,14,15,17],200:[12,13,14,15,16,17,19],250:[14,15,16,17,18,19,21]};
@@ -694,7 +705,7 @@ function askAuc(){
 }
 function draw(){
   keepSet();aucLoad();
-  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='boss'?'-다음 보스 단계까지 비용이 적은 순':'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.10.0</span></span></span>';
+  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='boss'?'-다음 보스 단계까지 비용이 적은 순':'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.11.0</span></span></span>';
   const st=el('span','text-text-gray-med text-xs');st.textContent=status;head.append(st);
   [['eff','효율 순'],['boss','보스 목표 순']].forEach(([k,t])=>{const b=el('button');b.type='button';b.textContent=t;b.style.cssText='padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid #ff6a00;'+(mode===k?'background:#ff6a00;color:#fff':'color:#ff6a00');b.onclick=()=>{mode=k;box.scrollTop=0;draw();};head.append(b);});
   const got=c=>data[c[0]]&&!data[c[0]].err,full=CH.every(got);
@@ -786,6 +797,7 @@ async function run(list,force){
 (MOB?window:box).addEventListener('scroll',hideTip);
 if(MOB)box.addEventListener('click',e=>{if(!e.target.closest('.cursor-pointer'))hideTip();});
 status='';draw();
+aucPull().then(at=>{if(at){if(!busy)status='옥션 시세 '+at+' 것으로 갱신';draw();}});
 };
 const start=()=>{
   const b=document.getElementById('so-all');
