@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         전캐릭 통합 스펙업 순서
 // @namespace    maplescouter-allspec
-// @version      1.16.1
+// @version      1.16.2
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @description  7캐릭 스펙업 순서를 100억당 최종뎀 순으로 모아보기
@@ -482,16 +482,14 @@ const lineUp=(D,L,full)=>{
     const ns=[];if(can(o,o.solo))ns.push([1,o.solo]);
     if(full){if(o.pt>1&&can(o,60))ns.push([2,60]);if(o.pt>2&&can(o,40)&&o.lim>=3)ns.push([3,40]);}
     else if(o.k&&simp[o.k]){if(can(o,60)&&o.lim>=2)ns.push([2,60]);if(o.it.length>2&&can(o,40)&&o.lim>=3)ns.push([3,40]);}
-    ns.forEach(([n,t])=>{const v=o.p/n+(full?o.iv[n-1]:o.it[n-1]||0);const gw=o.k==='g'&&(full||simp.g);if(!b||(gw&&!b.gw)||(gw===b.gw&&v>b.v))b={o,t,v,n,gw};});
-  });if(b)w.push(b);}); // 같은 보스에서는 광휘 난이도(하드 이상)를 3인이라도 먼저 고른다 (사용자 기준)
+    ns.forEach(([n,t])=>{const v=o.p/n+(full?o.iv[n-1]:o.it[n-1]||0);if(!b||v>b.v)b={o,t,v,n};});
+  });if(b)w.push(b);}); // 같은 보스에서는 기댓값이 높은 쪽. 하드 3인이 노말 솔플보다 적으면 노말 솔플 (사용자 기준 2027-01-01)
   // 카엔슬은 안 가는 보스라 제일 먼저 빼고, 윌은 데미안보다 먼저 뺀다 (사용자 우선순위)
   const dm=w.find(c=>c.o.b==='데미안'),pr=c=>c.o.b==='가디언 엔젤 슬라임'?-1:c.o.b==='윌'&&dm?Math.min(c.v,dm.v-1e-4):c.v;
   w.sort((a,b)=>pr(b)-pr(a));
   const m=D.m.map(o=>{const t=[110,...(full&&o.n==='익검마'?[60,40]:[])].find(t=>can(o,t));const z={60:2,40:3}[t]||1;return t&&{...o,t,p:o.p/z,kp:o.kp/z};}).filter(Boolean).pop(),all=w.slice(0,12);
   return {l:all,m,v:all.reduce((a,c)=>a+c.v,0)+(m?m.p/4.345:0),kv:all.reduce((a,c)=>a+c.o.p/c.n,0)+(m?m.kp/4.345:0)};
 };
-// 이번 단계에서 광휘 난이도가 새로 열리는지
-const gwNew=q=>q.inn.some(c=>c.gw)||q.up.some(([a,b])=>b.gw&&!(a&&a.gw));
 const upName=c=>c.o.n+' '+(LVN[c.t]||'솔플');
 const lineDiff=(a,b)=>{
   const A=new Map(a.l.map(c=>[c.o.b,c])),B=new Map(b.l.map(c=>[c.o.b,c]));
@@ -549,7 +547,7 @@ const bossPlan=(list,cap,easy)=>{
       // 12마리 수익이 실제로 늘어나는 첫 단계를 찾는다. 솔플만 보기를 꺼 두면 솔플로 바뀌는 단계는 건너뛴다
       need=Infinity;const now=lineUp(s.D,s.L),fs=[];
       [...s.D.w.flat(),...s.D.m].forEach(o=>{if(o.r>0&&o.r<1e6)(o.k&&simp[o.k]?[40,60,o.solo]:[o.solo||110]).forEach(t=>{const f=Math.log(t/o.r)-s.L;if(f>1e-9)fs.push(f);});});
-      for(const f of fs.sort((a,b)=>a-b)){const q=lineDiff(now,lineUp(s.D,s.L+f+1e-7)),got=[...q.inn,...q.up.map(u=>u[1])];if((q.d>.05||gwNew(q))&&got.some(c=>simp.s||c.t<110)){need=f+1e-7;break;}}
+      for(const f of fs.sort((a,b)=>a-b)){const q=lineDiff(now,lineUp(s.D,s.L+f+1e-7)),got=[...q.inn,...q.up.map(u=>u[1])];if(q.d>.05&&got.some(c=>simp.s||c.t<110)){need=f+1e-7;break;}}
     }
     s.nx=null;if(need===Infinity)return;
     const all=s.chains.reduce((a,c)=>a+c.reduce((p,q)=>p+q.lg,0),0);if(need>all)return;
@@ -812,7 +810,7 @@ function askAuc(){
 }
 function draw(){
   keepSet();aucLoad();
-  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 '+(srt==='pay'?'회수가 빠른 순':'다음 보스까지 비용이 적은 순'):mode==='boss'?(srt==='pay'?'-다음 보스 단계 회수가 빠른 순':'-다음 보스 단계까지 비용이 적은 순'):'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.16.1</span></span></span>';
+  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 '+(srt==='pay'?'회수가 빠른 순':'다음 보스까지 비용이 적은 순'):mode==='boss'?(srt==='pay'?'-다음 보스 단계 회수가 빠른 순':'-다음 보스 단계까지 비용이 적은 순'):'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.16.2</span></span></span>';
   const st=el('span','text-text-gray-med text-xs');st.textContent=status;head.append(st);
   [['eff','효율 순'],['boss','보스 목표 순'],['easy','파티 간소화']].forEach(([k,t])=>{const b=el('button');b.type='button';b.textContent=t;b.style.cssText='padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid #ff6a00;'+(mode===k?'background:#ff6a00;color:#fff':'color:#ff6a00');b.onclick=()=>{mode=k;box.scrollTop=0;draw();};head.append(b);});
   const got=c=>data[c[0]]&&!data[c[0]].err,full=ALL.every(got);
@@ -883,7 +881,7 @@ function draw(){
       if(q.inn.length)t.push(`<b style="font-size:12px">${q.inn.map(upName).join(', ')}</b> 들어오고 ${q.out.length?q.out.map(c=>c.o.n).join(', ')+' 빠짐':'빠지는 보스 없음'}`);
       q.up.forEach(([a,b])=>t.push(`${a?upName(a)+' → ':''}<b style="font-size:12px">${upName(b)}</b>`));
       return `<div style="font-size:12px;margin-top:2px">${t.join(' · ')}</div>`+pay(g)+inc(g)+tail(g)+after(q);};
-    const pay=g=>{const d=g.sw.d,k=g.cost/d;return d<.05?`<div style="font-size:12px;opacity:.7">주간 수익은 ${d<-.05?eok(d):'그대로'}${gwNew(g.sw)?' · 광휘 보스가 열려요':''}</div>`:`<div style="font-size:12px;color:#7ddf8a">주 +${eok(d)} (결정석 ${g.sw.dk<0?'':'+'}${eok(g.sw.dk)}) · ${k<1?'1주 안에':'약 '+Math.round(k).toLocaleString()+'주면'} 회수</div>`;},
+    const pay=g=>{const d=g.sw.d,k=g.cost/d;return d<.05?`<div style="font-size:12px;opacity:.7">주간 수익은 ${d<-.05?eok(d):'그대로'}</div>`:`<div style="font-size:12px;color:#7ddf8a">주 +${eok(d)} (결정석 ${g.sw.dk<0?'':'+'}${eok(g.sw.dk)}) · ${k<1?'1주 안에':'약 '+Math.round(k).toLocaleString()+'주면'} 회수</div>`;},
       inc=g=>`<div style="font-size:11px;line-height:1.55;opacity:.9">${g.ch[2]} 주 ${two(g.sw.lu.kv,g.sw.lu.v)}<br>전 캐릭 주 ${two(...g.all)}</div>`,
       tail=g=>g.grp&&!(g.cost/g.sw.d<g.grp.w*1.3&&g.sw.d>=.05)?`<div style="font-size:11px;opacity:.75">${g.grp.to}까지 묶으면 ${g.grp.w<1?'1주 안에':'약 '+Math.round(g.grp.w).toLocaleString()+'주면'} 회수라 먼저 나와요</div>`:'';
     // 누르면 펼쳐지는, 이 단계를 마친 뒤의 12마리 (바뀐 보스는 초록)
