@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         보스 배율 모아보기
 // @namespace    maplescouter-boss
-// @version      2.9
+// @version      3.0
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/boss_auto.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/boss_auto.user.js
 // @description  7캐릭 보스 배율을 새 창에 모아보기 (가호 5, 윈브·나워·스커는 보석)
@@ -16,7 +16,7 @@
 if(window.top!==window.self)return;
 const WNAME='myboss-win',WIN=window.name===WNAME||location.hash==='#mybosswin',URL_='/ko/sitemap#mybosswin';
 // 닉네임, 직업, 줄임말, 보석 [일반 환산, 헥사 환산, 배율, 세렌 보정] (환산은 12/25, 윈브·스커 배율은 12/28에 잰 비율). 이미 끼고 있으면 곱하지 않는다
-const CH=[['쌀포풍','섀도어','섀도어'],['윙포풍','윈드브레이커','윈브',[1.0778,1.0795,1.202,.999]],['박쥐포풍','나이트워커','나워',[1.0796,1.0797,1.204]],['토끼포풍','렌','렌'],['활포풍','보우마스터','보마'],['상어포풍','스트라이커','스커',[1.0832,1.0895,1.223]],['우치포풍','호영','호영']];
+const CH=[['쌀포풍','섀도어','섀도어'],['윙포풍','윈드브레이커','윈브',[1.0778,1.0795,1.202,.999]],['박쥐포풍','나이트워커','나워',[1.082,1.08,1.211]],['토끼포풍','렌','렌'],['활포풍','보우마스터','보마'],['상어포풍','스트라이커','스커',[1.094,1.096,1.242]],['우치포풍','호영','호영']];
 const MOB=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 // 폰에서는 사이트 화면과 광고를 숨기고 이 화면만 문서처럼 보여준다 (사파리 스크롤·터치 문제 방지)
 const phone=v=>{
