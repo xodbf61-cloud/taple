@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         보스 배율 모아보기
 // @namespace    maplescouter-boss
-// @version      3.0
+// @version      3.1
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/boss_auto.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/boss_auto.user.js
 // @description  7캐릭 보스 배율을 새 창에 모아보기 (가호 5, 윈브·나워·스커는 보석)
@@ -111,6 +111,11 @@ async function load(ch,fresh){
     }
     step='2/3 보스컷 읽기';
     if(gem&&(store().userEquipData||[]).some(e=>String(e&&e.iconUrl||'').includes('KEMHJOJD')))gem=null;
+    // 보석 효과는 고정 배율 대신 지금 효율로 계산한다 (보공 65, 공 30, 9레벨당 LUK 1, 기본 스탯 10·공 3. 보석을 낀 캐릭터를 읽으면 so-gem의 잠재를 쓴다)
+    if(gem)try{const q=store(),e=q.calculatedData.specEfficiency,N=v=>+v||0;let o={bd:65,ap:30,ig:[],lk:1};try{const t=JSON.parse(localStorage.getItem('so-gem')||'null');if(t&&t.ap>=0&&t.bd>=0&&Array.isArray(t.ig))o=t;}catch(_){}
+      const x0=N(e.igreff1_380)/(.038+3.8*N(e.igreff1_380));let x1=x0;o.ig.forEach(v=>{x1*=1-v/100;});
+      const lv=+(q.userApiData.info||{}).character_level||285,fm=(1+o.bd*N(e.dmgeff1))*(1+o.ap*N(e.atkPereff1))*(1-3.8*x1)/(1-3.8*x0)*(1+(10+(name==='박쥐포풍'?o.lk*Math.floor(lv/9):0))*N(e.mainStateff1)+10*(N(e.subStateff1)+N(e.ssubStateff1))+3*N(e.atkeff1));
+      if(fm>1&&fm<2){const h=Math.pow(fm,.415);gem=[h,h,fm*1.0014,.997];}}catch(_){}
     const c=store().calculatedData,min=(c.bossCutsOpts&&c.bossCutsOpts.bossTime)||20,cuts=c.bossCuts||[],w=f.contentWindow,cards=[];
     for(const x of g.children){
       const img=x.querySelector('img[src*="bossIcon"]');if(!img)continue;

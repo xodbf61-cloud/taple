@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         전캐릭 통합 스펙업 순서
 // @namespace    maplescouter-allspec
-// @version      1.16.4
+// @version      1.17.0
 // @updateURL    https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @downloadURL  https://raw.githubusercontent.com/xodbf61-cloud/taple/main/spec_order_all.user.js
 // @description  7캐릭 스펙업 순서를 100억당 최종뎀 순으로 모아보기
@@ -233,6 +233,14 @@ const S_AT={130:[7,8,9,10,11,12,14],140:[8,9,10,11,12,13,15],150:[9,10,11,12,13,
 const KEY={STR:'str',DEX:'dex',LUK:'luk',INT:'int'};
 const N=v=>+v||0;
 const effOf=c=>{const e=c.specEfficiency||{};return {m:N(e.mainStateff1),p:N(e.mainStatPereff1),abs:N(e.mainStatAbseff1),sub:N(e.subStateff1)+N(e.ssubStateff1),s1:Math.max(N(e.subStateff1),N(e.ssubStateff1)),sp:N(e.subStatPereff1),two:N(e.ssubStateff1)>0,a:N(e.atkeff1),al:N(e.allStatEff),ap:N(e.atkPereff1),bd:N(e.dmgeff1),cd:N(e.cridmgeff1),ig:N(e.igreff1_380)||N(e.igreff1),igm:v=>{const k=e['igreffminus'+v+'_380'];return v?(k!=null?N(k):-v*(N(e.igreff1_380)||N(e.igreff1))):0;}};};
+// 보석 효과를 고정 배율 대신 그 캐릭터의 지금 효율로 계산한다. 잠재는 보석을 낀 캐릭터를 읽을 때마다 so-gem에 새로 적는다
+const GEM0={bd:65,ap:30,ig:[],lk:1};
+const gemOpt=()=>{try{const g=JSON.parse(localStorage.getItem('so-gem')||'null');if(g&&g.ap>=0&&g.bd>=0&&Array.isArray(g.ig))return g;}catch(e){}return GEM0;};
+const gemRead=eq=>{try{const g=(eq||[]).find(e=>String(e&&e.iconUrl||'').includes('KEMHJOJD'));if(!g)return;const o={bd:0,ap:0,ig:[],lk:0};
+  [...(g.potential_option_1||[]),...(g.additional_potential_option_1||[])].filter(Boolean).forEach(t=>{const m=/([+\d.]+)%/.exec(t),v=m?parseFloat(m[1]):0;if(/데미지/.test(t)&&!/크리티컬/.test(t))o.bd+=v;else if(/^공격력/.test(t))o.ap+=v;else if(/방어율 무시/.test(t))o.ig.push(v);else if(/9레벨 당 LUK \+(\d)/.test(t))o.lk+=+RegExp.$1;});
+  if(o.ap||o.bd)localStorage.setItem('so-gem',JSON.stringify(o));}catch(e){}};
+const gemMul=(e,main,lv)=>{const g=gemOpt(),x0=e.ig/(.038+3.8*e.ig);let x=x0;g.ig.forEach(v=>{x*=1-v/100;});
+  return (1+g.bd*e.bd)*(1+g.ap*e.ap)*(1-3.8*x)/(1-3.8*x0)*(1+(10+(main==='LUK'?g.lk*Math.floor((+lv||285)/9):0))*e.m+10*e.sub+3*e.a);};
 const starGain=(e,lv,a,b)=>{
   lv=Math.floor(lv/10)*10;if(!S_ST[lv]||b>22)return null;
   let g=0;for(let i=a+1;i<=b;i++)g+=i<=15?(i<=5?2:3)*(e.m+e.sub):S_ST[lv]*(e.m+e.sub)+S_AT[lv][i-16]*e.a;
@@ -497,7 +505,7 @@ const lineDiff=(a,b)=>{
   if(b.m&&(!a.m||a.m.n!==b.m.n||a.m.t!==b.m.t))up.push([a.m?{o:a.m,t:a.m.t}:null,{o:b.m,t:b.m.t}]);
   return {inn,out,up,d:b.v-a.v,dk:b.kv-a.kv};
 };
-const GEMD={'윈브':1.202,'나워':1.211,'스커':1.242},LVN={40:'3인',60:'2인',110:'솔플'};
+const GEMD={'윈브':1.202,'나워':1.211,'스커':1.242},gmOf=(x,j)=>x.worn?1:GEMD[j]?x.gf?x.gf*1.0014:GEMD[j]:1,LVN={40:'3인',60:'2인',110:'솔플'};
 const DPS=2.5e-5;
 const chainKey=(c,sw)=>{
   const n=String(c.item[0]);if(c.item[9])return c.item[9];if(c.ht)return '장비:'+c.ht;
@@ -531,7 +539,7 @@ const planner=(chains,max)=>{
 };
 const bossPlan=(list,cap,easy)=>{
   const st=list.map(({ch,x,cells,price,weight})=>{
-    const sw=new Set(cells.filter(c=>c.swap&&!c.cube).map(c=>c.fix?c.ht:c.item[0].slice(3,-1)).filter(Boolean)),mp=new Map(),gm=x.worn?1:GEMD[ch[2]]||1;
+    const sw=new Set(cells.filter(c=>c.swap&&!c.cube).map(c=>c.fix?c.ht:c.item[0].slice(3,-1)).filter(Boolean)),mp=new Map(),gm=gmOf(x,ch[2]);
     cells.forEach((c,i)=>{
       let gv=c.gv;if(gv==null&&/^hexaStat/.test(c.item[9]||'')&&price>0)gv=c.item[7]*(weight||1)*c.item[4]*price/1e6;
       if(gv==null||!(c.item[7]>0)||gv<=0)return;
@@ -570,14 +578,14 @@ const bossPlan=(list,cap,easy)=>{
 };
 // 전 캐릭 수익: 안 불러온 캐릭터는 이 브라우저에서 마지막으로 읽은 배율(so-last)을, 그것도 없으면 보마만 2026-12-31 배율을 쓴다
 const BM0={cuts:Object.entries({'스우|Hard':4168,'스우|Extreme':74.4,'데미안|Hard':3121,'루시드|Hard':788,'윌|Hard':1624,'더스크|Chaos':1367,'듄켈|Hard':1297,'진 힐라|Hard':1134,'세렌|Hard':318,'칼로스|Easy':508,'칼로스|Normal':169.6,'대적자|Easy':400,'대적자|Normal':135.1,'카링|Easy':256.7,'카링|Normal':60.3,'흉성|Normal':70.8,'벨로나|Easy':218.9,'벨로나|Normal':37.8}).map(([k,v])=>({boss:k.split('|')[0],difficulty:k.split('|')[1],clearRate:v/100,isPartyLimit:6})),worn:1};
-const lastSave=(name,x)=>{try{const o=JSON.parse(localStorage.getItem('so-last')||'{}'),f=c=>c&&{boss:c.boss,difficulty:c.difficulty,clearRate:c.clearRate,analytics:c.analytics,isPartyLimit:c.isPartyLimit};if(!(x.cuts||[]).length)return;o[name]={cuts:x.cuts.map(f),king:f(x.king)||null,worn:x.worn};localStorage.setItem('so-last',JSON.stringify(o));}catch(e){}};
+const lastSave=(name,x)=>{try{const o=JSON.parse(localStorage.getItem('so-last')||'{}'),f=c=>c&&{boss:c.boss,difficulty:c.difficulty,clearRate:c.clearRate,analytics:c.analytics,isPartyLimit:c.isPartyLimit};if(!(x.cuts||[]).length)return;o[name]={cuts:x.cuts.map(f),king:f(x.king)||null,worn:x.worn,gf:x.gf};localStorage.setItem('so-last',JSON.stringify(o));}catch(e){}};
 const allInc=full=>{
   let o={};try{o=JSON.parse(localStorage.getItem('so-last')||'{}')||{};}catch(e){}
   const m=new Map(),miss=[],past=[];
   CH.forEach(c=>{
     const D=data[c[0]],now=D&&D.x&&(D.x.cuts||[]).length,x=now?D.x:o[c[0]]||(c[2]==='보마'?BM0:null);
     if(!x){miss.push(c[2]);return;}if(!now)past.push(c[2]);
-    try{m.set(c[0],lineUp(dunOf(x,x.worn?1:GEMD[c[2]]||1),0,full));}catch(e){miss.push(c[2]);}
+    try{m.set(c[0],lineUp(dunOf(x,gmOf(x,c[2])),0,full));}catch(e){miss.push(c[2]);}
   });
   return {m,miss,past,sum:()=>[...m.values()].reduce((a,l)=>[a[0]+l.kv,a[1]+l.v],[0,0])};
 };
@@ -703,6 +711,8 @@ async function load(ch,force){
         d.querySelectorAll('main tr').forEach(tr=>{const t=[...tr.children].map(z=>z.innerText.trim());const m=(t[0]||'').match(/^추가스펙\((.+)\)$/);if(m)custom[m[1]]=parseFloat(t[2]);});
         x={eq:q.userEquipData,e:effOf(q.calculatedData),base:q.calculatedData.boss380_hexaStat,map:map?{...map}:{},custom,cuts:q.calculatedData.bossCuts||[],worn:wearsGem(q.userEquipData),frag:fragOf(q.userApiData)};
         ch[3]=x.worn?0:GEMH[name];
+        if(x.worn)gemRead(x.eq);
+        else if(ch[3]){const f=gemMul(x.e,ch[4],q.userApiData.info&&q.userApiData.info.character_level);if(f>1&&f<2){x.gf=f;const km=Object.keys(x.map).map(Number).sort((a,b)=>a-b),k0=km[0],a=km.length>1&&k0<1?Math.log(x.map[String(km[km.length-1])]/x.map[String(k0)])/Math.log(km[km.length-1]/k0):.415;ch[3]=Math.pow(f,a);}}
       }
     }catch(e){}
     A.forEach(c=>{c.mgd=!!(low&&low.some(x=>c.item[0].includes(x[0])));});
@@ -810,7 +820,7 @@ function askAuc(){
 }
 function draw(){
   keepSet();aucLoad();
-  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 '+(srt==='pay'?'회수가 빠른 순':'다음 보스까지 비용이 적은 순'):mode==='boss'?(srt==='pay'?'-다음 보스 단계 회수가 빠른 순':'-다음 보스 단계까지 비용이 적은 순'):'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.16.3</span></span></span>';
+  head.innerHTML='<span class="font-semibold">전캐릭 통합 스펙업 순서 <span class="text-text-gray-med text-sm font-medium">'+(mode==='easy'?'-파티 줄이고 '+(srt==='pay'?'회수가 빠른 순':'다음 보스까지 비용이 적은 순'):mode==='boss'?(srt==='pay'?'-다음 보스 단계 회수가 빠른 순':'-다음 보스 단계까지 비용이 적은 순'):'-100억당 최종뎀 순')+' <span style="font-size:11px;opacity:.7">v1.17.0</span></span></span>';
   const st=el('span','text-text-gray-med text-xs');st.textContent=status;head.append(st);
   [['eff','효율 순'],['boss','보스 목표 순'],['easy','파티 간소화']].forEach(([k,t])=>{const b=el('button');b.type='button';b.textContent=t;b.style.cssText='padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid #ff6a00;'+(mode===k?'background:#ff6a00;color:#fff':'color:#ff6a00');b.onclick=()=>{mode=k;box.scrollTop=0;draw();};head.append(b);});
   const got=c=>data[c[0]]&&!data[c[0]].err,full=ALL.every(got);
